@@ -1,11 +1,14 @@
 <h1>User Management</h1>
 
-<app-user-form
-  (userCreated)="addUser($event)"
-  [user]="editingUser"
-  (userUpdated)="updateUser($event)">
-</app-user-form>
+<input type="search" placeholder="Tìm theo username, tên, email, SĐT" [(ngModel)]="searchTerm" />
 
+@if (editingUser) {
+  <app-user-form [user]="editingUser" (userUpdated)="updateUser($event)"></app-user-form>
+}
+
+@if (updateError) {
+  <p role="alert">{{ updateError }}</p>
+}
 @if (loadingUsers) {
   <p>Đang tải danh sách users...</p>
 } @else if (usersLoadError) {
@@ -13,43 +16,53 @@
   <button type="button" (click)="loadUsers()">Thử lại</button>
 }
 
-  <!-- Cú pháp (tên_sự_kiện) trong Angular dùng để lắng nghe sự kiện. 
+<!-- Cú pháp (tên_sự_kiện) trong Angular dùng để lắng nghe sự kiện. 
   ="$event": Biến $event là một biến đặc biệt trong Angular. Khi component con gọi .emit(user), thì cái biến user đó sẽ được tự động gán vào $event ở phía cha.
   -->
 
 @if (!loadingUsers && !usersLoadError) {
-<table>
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Username</th>
-      <th>Họ và tên</th>
-      <th>Email</th>
-      <th>Số điện thoại</th>
-      <th>Trạng thái</th>
-      <th>Thao tác</th>
-    </tr>
-  </thead>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>KeycloakID</th>
+        <th>Username</th>
+        <th>Họ và tên</th>
+        <th>Email</th>
+        <th>Số điện thoại</th>
+        <th>Ngày sinh</th>
+        <th>Giới tính</th>
+        <th>Ngày tạo</th>
+        <th>Ngày cập nhật</th>
+        <th>Trạng thái</th>
+        <th>Thao tác</th>
+      </tr>
+    </thead>
 
-  <tbody>
-    @for (user of users; track user.id) {
-      <tr>
-        <td>{{ user.id }}</td>
-        <td>{{ user.username }}</td>
-        <td>{{ user.firstName }} {{ user.lastName }}</td>
-        <td>{{ user.email || '—' }}</td>
-        <td>{{ user.phoneNumber || '—' }}</td>
-        <td>{{ user.status || '—' }}</td>
-        <td>
-          <a [routerLink]="['/userdetail', user.id]">Chi tiết</a>
-          <button type="button" (click)="editUser(user)">Sửa</button>
-        </td>
-      </tr>
-    } @empty {
-      <tr>
-        <td colspan="7">Chưa có user nào.</td>
-      </tr>
-    }
-  </tbody>
-</table>
+    <tbody>
+      @for (user of filteredUsers; track user.id) {
+        <tr>
+          <td>{{ user.id }}</td>
+          <td>{{ user.keycloakId }}</td>
+          <td>{{ user.username }}</td>
+          <td>{{ user.firstName }} {{ user.lastName }}</td>
+          <td>{{ user.email || '—' }}</td>
+          <td>{{ user.phoneNumber || '—' }}</td>
+          <td>{{ user.dateOfBirth || '—' }}</td>
+          <td>{{ user.gender || '—' }}</td>
+          <td>{{ user.createdAt }}</td>
+          <td>{{ user.updatedAt || '—' }}</td>
+          <td>{{ user.status || '—' }}</td>
+          <td>
+            <a [routerLink]="['/userdetail', user.id]">Chi tiết</a>
+            <button type="button" (click)="editUser(user)">Sửa</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="12">Chưa có user nào.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
 }

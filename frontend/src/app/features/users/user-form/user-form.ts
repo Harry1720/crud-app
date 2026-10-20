@@ -7,58 +7,49 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './user-form.scss',
   templateUrl: './user-form.html',
 })
-export class UserForm {
+export class UserForm implements OnChanges {
   username = '';
-  fullName = '';
-  password = '';
-
+  firstName = '';
+  lastName = '';
+  email = '';
+  phoneNumber = '';
+  dateOfBirth = '';
+  gender = '';
   @Input() user: any = null;
 
+  ngOnChanges() {
+    //chạy khi giá trị user đầu vào thay đổi. Khi nhận được user cần sửa, hàm chép thông tin của user lên các biến để hiển thị trong form.
+    if (this.user) {
+      //kiểm tra @Input user có chứa user cần sửa không, hay vẫn null?
+      //Đổ dữ liệu lên form
+      this.username = this.user.username;
+      this.firstName = this.user.firstName ?? '';
+      this.lastName = this.user.lastName ?? '';
+      this.email = this.user.email ?? '';
+      this.phoneNumber = this.user.phoneNumber ?? '';
+      this.dateOfBirth = this.user.dateOfBirth ?? '';
+      this.gender = this.user.gender ?? '';
+    }
+
+  }
+
+  @Output() userUpdated = new EventEmitter<any>();
   //@Output(): Đây là một decorator (đánh dấu) để báo cho Angular biết rằng biến userCreated này là một sự kiện đầu ra. Component cha có thể "lắng nghe" sự kiện này.
   //EventEmitter: Là một class của Angular dùng để phát ra các sự kiện.
 
-  @Output() userCreated = new EventEmitter<any>();
-
-  createUser() {
-    const user = {
-      username: this.username,
-      fullName: this.fullName,
-      password: this.password
-    };
-
-    this.userCreated.emit(user);
-
-    //Khi người dùng điền xong form và bấm nút "Create", hàm createUser() chạy.
-    // Sau khi gom các dữ liệu đã nhập thành 1 object user, nó gọi hàm .emit(user).
-    // Hành động này giống như "phát sóng" một thông báo lên kênh userCreated, và đính kèm theo gói hàng là object user vừa được tạo.
-
-    this.username = '';
-    this.fullName = '';
-    this.password = '';
-  }
-  
-  ngOnChanges(){ //?
-    if(this.user){ //kiểm tra @Input user có chứa user cần sửa không, hay vẫn null?
-      //Đổ dữ liệu lên form
-      this.username=this.user.username;
-      this.fullName=this.user.fullName;
-      this.password = this.user.password;
-    }
-  }
-
-  @Output() userUpdated = new EventEmitter<any>()
-  updateUser(){
+  updateUser() {
     const updatedUser = {
       id: this.user.id,
-      username: this.username,
-      fullName: this.fullName,
-      password: this.password
-    }
+      firstName: this.firstName,
+      lastName: this.lastName,
+      email: this.email,
+      phoneNumber: this.phoneNumber,
+      dateOfBirth: this.dateOfBirth || undefined,
+      gender: this.gender,
+    };
     this.userUpdated.emit(updatedUser);
-
-    // (Tuỳ chọn) Nếu bạn muốn form tự làm trống sau khi update xong thì thêm các dòng dưới:
-    this.username = '';
-    this.fullName = '';
-    this.password = '';
+    //Khi người dùng điền xong form và bấm nút "Update", hàm updateUser() chạy.
+    // Sau khi gom các dữ liệu đã nhập thành 1 object user, nó gọi hàm .emit(user).
+    // Hành động này giống như "phát sóng" một thông báo lên kênh userUpdate, và đính kèm theo gói hàng là object user vừa được tạo.
   }
 }
