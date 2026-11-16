@@ -1,0 +1,56 @@
+<main class="customer-page">
+      <section class="account-shell">
+        <div class="wrap account-layout">
+          <app-customer-account-navigation activePage="account" [fullName]="profile().fullName" />
+          <div class="account-content">
+            <div class="account-title">
+              <div>
+                <span class="eyebrow">TÀI KHOẢN CỦA BẠN</span>
+                <h1>Thông tin <em>cá nhân</em></h1>
+                <p>Quản lý thông tin để việc đặt vé thuận tiện hơn.</p>
+              </div>
+              <a class="primary-button" routerLink="/account/edit"
+                >Chỉnh sửa hồ sơ <span>↗</span></a
+              >
+            </div>
+            <section class="profile-card">
+              <div class="profile-card-heading">
+                <div>
+                  <h2>Thông tin cơ bản</h2>
+                  <p>Thông tin hiển thị trong tài khoản của bạn</p>
+                </div>
+                <span class="verified-badge">✓ Đã xác thực</span>
+              </div>
+              <div class="profile-fields">
+                <div>
+                  <small>Họ và tên</small><b>{{ profile().fullName }}</b>
+                </div>
+                <div>
+                  <small>Email</small><b>{{ profile().email }}</b>
+                </div>
+                <div>
+                  <small>Số điện thoại</small><b>{{ profile().phone }}</b>
+                </div>
+                <div>
+                  <small>Ngày sinh</small><b>{{ profile().birthDate | date: 'dd/MM/yyyy' }}</b>
+                </div>
+                <div>
+                  <small>Giới tính</small><b>{{ profile().gender }}</b>
+                </div>
+                <div>
+                  <small>Địa chỉ</small><b>{{ profile().address }}</b>
+                </div>
+              </div>
+            </section>
+            <section class="account-promo">
+              <div>
+                <span class="eyebrow">ĐỪNG BỎ LỠ</span>
+                <h2>Những trải nghiệm<br /><em>đang chờ bạn.</em></h2>
+                <a routerLink="/explore">Khám phá sự kiện <span>↗</span></a>
+              </div>
+              <span class="promo-star">✳</span>
+            </section>
+          </div>
+        </div>
+      </section>
+</main>

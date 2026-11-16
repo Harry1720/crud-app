@@ -1,0 +1,85 @@
+<main class="customer-page">
+      <section class="wrap detail-page">
+        <div class="breadcrumb">
+          <a routerLink="/explore">Khám phá</a><span>/</span
+          ><a routerLink="/categories">{{ currentEvent().category }}</a
+          ><span>/</span><b>Chi tiết sự kiện</b>
+        </div>
+        <div class="event-detail-layout">
+          <div class="detail-main">
+            <div class="detail-cover">
+              <img [src]="currentEvent().image" [alt]="currentEvent().title" /><span
+                class="cover-category"
+                >{{ currentEvent().category }}</span
+              >
+            </div>
+            <div class="detail-content">
+              <span class="eyebrow">MỘT TRẢI NGHIỆM ĐANG CHỜ</span>
+              <h1>{{ currentEvent().title }}</h1>
+              <p class="detail-lead">{{ currentEvent().description }}</p>
+              <div class="detail-facts">
+                <div>
+                  <span class="fact-icon">◷</span
+                  ><span
+                    ><small>Thời gian</small><b>{{ currentEvent().date }}</b></span
+                  >
+                </div>
+                <div>
+                  <span class="fact-icon">⌖</span
+                  ><span
+                    ><small>Địa điểm</small><b>{{ currentEvent().venue }}</b
+                    ><small>{{ currentEvent().city }}</small></span
+                  >
+                </div>
+              </div>
+              <hr />
+              <h2>Về sự kiện này</h2>
+              <p class="detail-body">
+                Tụ họp cùng những người bạn mới và tận hưởng một ngày thật khác. Chương trình được
+                chuẩn bị để bạn có thể thoải mái tham gia, khám phá không gian và lưu lại những
+                khoảnh khắc đáng nhớ. Vui lòng có mặt trước giờ bắt đầu 15 phút.
+              </p>
+              <div class="detail-note">
+                <span>✳</span>
+                <p>
+                  <b>Một lưu ý nhỏ</b><br />Vé đã mua không thể hoàn tiền. Bạn có thể xuất trình vé
+                  điện tử tại cổng vào.
+                </p>
+              </div>
+            </div>
+          </div>
+          <aside class="ticket-panel">
+            <span class="eyebrow">CHỌN VÉ CỦA BẠN</span>
+            <h2>Sẵn sàng tham gia?</h2>
+            <p class="ticket-panel-sub">Chọn loại vé phù hợp để tiếp tục.</p>
+            <div class="ticket-options">
+              @for (ticket of currentEvent().tickets; track ticket.name) {
+                <button
+                  type="button"
+                  [class.selected]="selectedTicket() === ticket.name"
+                  class="ticket-option"
+                  (click)="selectTicket(ticket.name)"
+                >
+                  <span class="radio-dot"></span
+                  ><span class="ticket-option-info"
+                    ><b>{{ ticket.name }}</b
+                    ><small>{{ ticket.description }}</small
+                    ><small>Còn {{ ticket.remaining }} vé</small></span
+                  ><strong>{{ formatPrice(ticket.price) }}</strong>
+                </button>
+              }
+            </div>
+            <div class="ticket-panel-total">
+              <span>Giá vé từ</span><b>{{ formatPrice(currentEvent().price) }}</b>
+            </div>
+            <a
+              class="primary-button full-button"
+              [routerLink]="['/events', currentEvent().id, 'book']"
+              [queryParams]="{ ticket: currentTicket().name }"
+              >Chọn vé <span>↗</span></a
+            >
+            <p class="secure-note">♧ Thanh toán an toàn · Vé điện tử</p>
+          </aside>
+        </div>
+      </section>
+</main>

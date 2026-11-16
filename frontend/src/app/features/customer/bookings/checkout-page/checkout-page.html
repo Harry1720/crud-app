@@ -1,0 +1,136 @@
+<main class="customer-page">
+      @if (!bookingComplete()) {
+        <section class="wrap checkout-page">
+          <div class="breadcrumb">
+            <a routerLink="/explore">Khám phá</a><span>/</span
+            ><a [routerLink]="['/events', currentEvent().id]">{{ currentEvent().title }}</a
+            ><span>/</span><b>Đặt vé</b>
+          </div>
+          <div class="checkout-heading">
+            <span class="eyebrow">CHỈ CÒN MỘT BƯỚC NỮA</span>
+            <h1>Hoàn tất <em>đặt vé.</em></h1>
+            <p>Kiểm tra thông tin trước khi xác nhận vé của bạn.</p>
+          </div>
+          <div class="checkout-layout">
+            <form
+              class="checkout-form"
+              (submit)="$event.preventDefault(); completeBooking()"
+            >
+              <section class="checkout-card">
+                <div class="checkout-title">
+                  <span>01</span>
+                  <div>
+                    <h2>Thông tin người đặt</h2>
+                    <p>Vé sẽ được gửi đến email của bạn</p>
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <label
+                    >Họ và tên<input
+                      name="fullName"
+                      [ngModel]="profile().fullName"
+                      required /></label
+                  ><label
+                    >Email<input
+                      name="email"
+                      type="email"
+                      [ngModel]="profile().email"
+                      required /></label
+                  ><label
+                    >Số điện thoại<input name="phone" [ngModel]="profile().phone" required
+                  /></label>
+                </div>
+              </section>
+              <section class="checkout-card">
+                <div class="checkout-title">
+                  <span>02</span>
+                  <div>
+                    <h2>Phương thức thanh toán</h2>
+                    <p>Chọn cách bạn muốn thanh toán</p>
+                  </div>
+                </div>
+                <label class="payment-option"
+                  ><input type="radio" name="payment" checked /><span class="payment-mark">▦</span
+                  ><span
+                    ><b>Chuyển khoản ngân hàng</b><small>Quét mã QR sau khi xác nhận</small></span
+                  ><i>Đề xuất</i></label
+                ><label class="payment-option"
+                  ><input type="radio" name="payment" /><span class="payment-mark">▣</span
+                  ><span
+                    ><b>Thẻ ATM / Visa</b><small>Thanh toán trực tuyến an toàn</small></span
+                  ></label
+                ><label class="terms-check"
+                  ><input type="checkbox" required /><span
+                    >Tôi đồng ý với <span class="terms-link">điều khoản đặt vé</span> và chính sách
+                    của sự kiện.</span
+                  ></label
+                >
+              </section>
+              <button class="primary-button confirm-booking" type="submit">
+                Xác nhận đặt vé <span>↗</span>
+              </button>
+            </form>
+            <aside class="order-summary">
+              <span class="eyebrow">TÓM TẮT ĐƠN HÀNG</span>
+              <div class="summary-event">
+                <img [src]="currentEvent().image" [alt]="currentEvent().title" />
+                <div>
+                  <span>{{ currentEvent().category }}</span
+                  ><b>{{ currentEvent().title }}</b
+                  ><small>{{ currentEvent().date }}</small>
+                </div>
+              </div>
+              <div class="summary-ticket">
+                <div>
+                  <b>{{ currentTicket().name }}</b
+                  ><small>{{ formatPrice(currentTicket().price) }} / vé</small>
+                </div>
+                <div class="quantity-control">
+                  <button type="button" aria-label="Giảm số lượng" (click)="adjustCount(-1)">
+                    −</button
+                  ><span>{{ ticketCount() }}</span
+                  ><button type="button" aria-label="Tăng số lượng" (click)="adjustCount(1)">
+                    +
+                  </button>
+                </div>
+              </div>
+              <div class="summary-line">
+                <span>Tạm tính</span><b>{{ formatPrice(totalPrice()) }}</b>
+              </div>
+              <div class="summary-line"><span>Phí dịch vụ</span><b>0đ</b></div>
+              <div class="summary-total">
+                <span>Tổng thanh toán</span><b>{{ formatPrice(totalPrice()) }}</b>
+              </div>
+              <p class="summary-hint">
+                Sau khi xác nhận, vé điện tử sẽ được lưu trong mục “Vé của tôi”.
+              </p>
+            </aside>
+          </div>
+        </section>
+      } @else {
+        <section class="wrap success-page">
+          <div class="success-card">
+            <div class="success-icon">✓</div>
+            <span class="eyebrow">ĐẶT VÉ THÀNH CÔNG</span>
+            <h1>Cuộc hẹn đã <em>sẵn sàng!</em></h1>
+            <p>Thông tin vé demo của bạn đã được ghi nhận trên giao diện này.</p>
+            <div class="success-ticket">
+              <img [src]="currentEvent().image" [alt]="currentEvent().title" />
+              <div>
+                <small>{{ currentEvent().date }}</small
+                ><b>{{ currentEvent().title }}</b
+                ><span>{{ currentTicket().name }} · {{ ticketCount() }} vé</span>
+              </div>
+              <strong>{{ formatPrice(totalPrice()) }}</strong>
+            </div>
+            <div class="success-actions">
+              <a class="primary-button" routerLink="/bookings">Xem vé của tôi <span>↗</span></a
+              ><a class="secondary-button" routerLink="/explore">Khám phá thêm</a>
+            </div>
+            <small class="demo-caption"
+              >Đây là xác nhận giao diện mẫu; chưa phát sinh giao dịch thật.</small
+            >
+          </div>
+        </section>
+      }
+</main>

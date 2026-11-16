@@ -1,0 +1,38 @@
+<main class="customer-page">
+      <section class="subpage-hero">
+        <div class="wrap">
+          <span class="eyebrow">TÌM ĐÚNG ĐIỀU BẠN THÍCH</span>
+          <h1>Mỗi sở thích,<br />một <em>cuộc hẹn mới.</em></h1>
+          <p>Chọn một danh mục và khám phá những trải nghiệm được tuyển chọn dành cho bạn.</p>
+          <div class="breadcrumb"><a routerLink="/">Trang chủ</a><span>/</span><b>Danh mục</b></div>
+        </div>
+      </section>
+      <section class="wrap customer-section category-page-content">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">5 NHÓM TRẢI NGHIỆM</span>
+            <h2>Khám phá theo <em>danh mục</em></h2>
+          </div>
+        </div>
+        <div class="category-grid-large">
+          @for (category of categories; track category.name) {
+            <a
+              [class]="'category-card ' + category.tone"
+              routerLink="/explore"
+              [queryParams]="{ category: category.name }"
+              ><div class="category-cover">
+                <img [src]="category.image" [alt]="category.name" /><span class="category-symbol">{{
+                  category.icon
+                }}</span
+                ><span class="image-arrow">↗</span>
+              </div>
+              <div class="category-card-copy">
+                <span>{{ category.count }} sự kiện</span>
+                <h3>{{ category.name }}</h3>
+                <p>{{ category.description }}</p>
+              </div></a
+            >
+          }
+        </div>
+      </section>
+</main>

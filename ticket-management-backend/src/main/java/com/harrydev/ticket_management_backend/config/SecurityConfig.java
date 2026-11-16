@@ -33,8 +33,17 @@ public class SecurityConfig {
                         .requestMatchers("/auth/**").permitAll()
                         // Chỉ endpoint đăng ký công khai; GET /api/users vẫn cần đăng nhập.
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/events/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/users", "/api/users/**").authenticated()
+                        .requestMatchers("/api/checker/**").hasRole("CHECKER")
+                        .requestMatchers("/api/events/**").hasRole("MAKER")
+                        .requestMatchers("/api/ticket/manage/**").hasAnyRole("MAKER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/ticket/*/ticket", "/api/ticket/*").permitAll()
+                        .requestMatchers("/api/ticket/**").hasAnyRole("MAKER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/categories/manage").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/categories/review").hasRole("CHECKER")
+                        .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
+                        .requestMatchers("/api/categories/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 // Kích hoạt OAuth2 Resource Server dùng JWT
                 .oauth2ResourceServer(oauth2 -> oauth2
@@ -70,7 +79,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:4200")); // Cho phép Angular FE
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
 
         config.setAllowCredentials(true);

@@ -10,23 +10,30 @@
       type="button"
       aria-label="Mở menu điều hướng"
       [attr.aria-expanded]="menuOpen"
-      (click)="menuOpen = !menuOpen">
+      (click)="menuOpen = !menuOpen"
+    >
       <span></span><span></span>
     </button>
 
     <nav class="main-nav" [class.is-open]="menuOpen" aria-label="Điều hướng chính">
-      <a routerLink="/" [fragment]="'events'" (click)="closeMenu()">Khám phá</a>
-      <a routerLink="/" [fragment]="'categories'" (click)="closeMenu()">Danh mục</a>
-      <a routerLink="/" [fragment]="'about'" (click)="closeMenu()">Về Eventra</a>
+      <a routerLink="/explore" (click)="closeMenu()">Khám phá</a>
+      <a routerLink="/categories" (click)="closeMenu()">Danh mục</a>
+      <a routerLink="/bookings" (click)="closeMenu()">Vé của tôi</a>
+      <a routerLink="/notifications" (click)="closeMenu()"
+        >Thông báo <span class="nav-notification-count">2</span></a
+      >
+      <a routerLink="/account" (click)="closeMenu()">Tài khoản</a>
       <div class="mobile-actions">
-        <a class="mobile-login" routerLink="/login" (click)="closeMenu()">Đăng nhập</a>
-        <a class="mobile-signup" routerLink="/signup" (click)="closeMenu()">Tạo tài khoản</a>
+        <a class="mobile-login" routerLink="/account" (click)="closeMenu()">Hồ sơ cá nhân</a>
+        <a class="mobile-signup" routerLink="/explore" (click)="closeMenu()">Tìm sự kiện</a>
       </div>
     </nav>
 
     <div class="header-actions">
-      <a class="login-link" routerLink="/login">Đăng nhập</a>
-      <a class="signup-link" routerLink="/signup">Tạo tài khoản <span aria-hidden="true">↗</span></a>
+      <a class="login-link" routerLink="/bookings">Vé của tôi</a>
+      <a class="signup-link" routerLink="/account"
+        ><span class="header-avatar">MA</span> Tài khoản</a
+      >
     </div>
   </div>
 </header>

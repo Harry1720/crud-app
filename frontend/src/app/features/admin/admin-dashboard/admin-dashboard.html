@@ -1,0 +1,136 @@
+<section class="admin-page">
+      <header class="admin-page-header">
+        <div>
+          <span class="admin-kicker">THỨ SÁU, 23 THÁNG 10, 2026</span>
+          <h1>Tổng quan</h1>
+          <p>Theo dõi hoạt động và hiệu quả sự kiện của bạn.</p>
+        </div>
+        <a class="admin-cta" routerLink="/admin/events">Quản lý sự kiện <span>↗</span></a>
+      </header>
+      <div class="admin-stat-grid">
+        <article class="admin-stat">
+          <span class="stat-icon purple">◷</span><span class="stat-label">Tổng sự kiện</span
+          ><b>{{ events().length }}</b
+          ><small><i>+2</i> so với tháng trước</small>
+          <div class="stat-sparkline purple-line">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </article>
+        <article class="admin-stat">
+          <span class="stat-icon green">♙</span><span class="stat-label">Người dùng</span
+          ><b>2.486</b><small><i>+12,8%</i> so với tháng trước</small>
+          <div class="stat-sparkline green-line">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </article>
+        <article class="admin-stat">
+          <span class="stat-icon orange">▣</span><span class="stat-label">Vé đã bán</span
+          ><b>1.284</b><small><i>+8,4%</i> so với tháng trước</small>
+          <div class="stat-sparkline orange-line">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </article>
+        <article class="admin-stat">
+          <span class="stat-icon blue">₫</span><span class="stat-label">Doanh thu</span
+          ><b>{{ formatPrice(totalRevenue()) }}</b
+          ><small><i>+16,2%</i> so với tháng trước</small>
+          <div class="stat-sparkline blue-line">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </article>
+      </div>
+      <div class="dashboard-grid">
+        <section class="admin-panel revenue-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Doanh thu</h2>
+              <p>Thống kê doanh thu theo tháng</p>
+            </div>
+            <select aria-label="Khoảng thời gian">
+              <option>6 tháng gần nhất</option>
+              <option>Năm nay</option>
+            </select>
+          </div>
+          <div class="chart-legend">
+            <span><i></i>Doanh thu</span><b>₫ 278.450.000 <small>+16,2%</small></b>
+          </div>
+          <div class="bar-chart">
+            <div class="chart-y">
+              <span>60tr</span><span>45tr</span><span>30tr</span><span>15tr</span><span>0</span>
+            </div>
+            <div class="chart-bars">
+              <div><i style="--bar: 43%"></i><small>Th5</small></div>
+              <div><i style="--bar: 62%"></i><small>Th6</small></div>
+              <div><i style="--bar: 52%"></i><small>Th7</small></div>
+              <div><i style="--bar: 75%"></i><small>Th8</small></div>
+              <div><i style="--bar: 66%"></i><small>Th9</small></div>
+              <div><i class="highlight" style="--bar: 91%"></i><small>Th10</small></div>
+            </div>
+          </div>
+        </section>
+        <section class="admin-panel category-stat-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Danh mục sự kiện</h2>
+              <p>Phân bố theo danh mục</p>
+            </div>
+            <a routerLink="/admin/categories">Chi tiết ↗</a>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut">
+              <div><b>52</b><small>SỰ KIỆN</small></div>
+            </div>
+            <div class="donut-legend">
+              <span><i class="music-dot"></i>Âm nhạc <b>18</b></span
+              ><span><i class="art-dot"></i>Nghệ thuật <b>9</b></span
+              ><span><i class="food-dot"></i>Ẩm thực <b>12</b></span
+              ><span><i class="other-dot"></i>Khác <b>13</b></span>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="admin-panel recent-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Sự kiện gần đây</h2>
+            <p>Các sự kiện mới được cập nhật</p>
+          </div>
+          <a routerLink="/admin/events">Xem tất cả <span>↗</span></a>
+        </div>
+        <div class="recent-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>TÊN SỰ KIỆN</th>
+                <th>NGÀY DIỄN RA</th>
+                <th>VÉ ĐÃ BÁN</th>
+                <th>TRẠNG THÁI</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (event of events().slice(0, 4); track event.id) {
+                <tr>
+                  <td>
+                    <div class="event-cell">
+                      <img [src]="event.image" [alt]="event.title" /><span
+                        ><b>{{ event.title }}</b
+                        ><small>{{ event.category }}</small></span
+                      >
+                    </div>
+                  </td>
+                  <td>{{ event.date }}</td>
+                  <td>{{ event.sold }}</td>
+                  <td>
+                    <span [class]="'status-pill ' + event.status.toLowerCase()">{{
+                      statusLabel(event.status)
+                    }}</span>
+                  </td>
+                  <td><a class="row-arrow" [routerLink]="['/admin/events', event.id]">↗</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+</section>

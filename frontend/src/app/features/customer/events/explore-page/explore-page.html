@@ -1,0 +1,160 @@
+<main class="customer-page">
+      <section class="explore-hero">
+        <div class="wrap explore-hero-inner">
+          <div class="hero-copy">
+            <span class="eyebrow"><i></i> TRẢI NGHIỆM ĐANG CHỜ BẠN</span>
+            <h1>Thành phố có gì<br />để <em>thương nhớ?</em></h1>
+            <p>Tìm một buổi tối thật vui, một điều mới để thử, hay một câu chuyện đáng kể.</p>
+            <div class="searchbar">
+              <span class="search-symbol">⌕</span>
+              <input
+                type="search"
+                placeholder="Tìm sự kiện, địa điểm..."
+                [value]="query()"
+                (input)="updateQuery($any($event.target).value)"
+                aria-label="Tìm kiếm sự kiện"
+              />
+              <button type="button" (click)="scrollToEvents()">Tìm kiếm <span>↗</span></button>
+            </div>
+            <div class="popular-searches">
+              <span>Đang được tìm:</span
+              ><button type="button" (click)="updateQuery('âm nhạc')">Âm nhạc</button
+              ><button type="button" (click)="updateQuery('Sài Gòn')">Sài Gòn</button
+              ><button type="button" (click)="updateQuery('workshop')">Workshop</button>
+            </div>
+          </div>
+          <div class="hero-side">
+            <div class="hero-photo">
+              <img
+                src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1100&q=90"
+                alt="Khán giả tận hưởng một đêm nhạc"
+              />
+            </div>
+            <div class="hero-photo-tag">
+              <span>GỢI Ý CUỐI TUẦN</span><strong>Đêm nay,<br />mình đi đâu?</strong
+              ><a routerLink="/events/1">Xem sự kiện <b>↗</b></a>
+            </div>
+            <div class="hero-note">
+              <span class="note-icon">✳</span
+              ><span><b>12.000+</b><small>người đã tìm thấy niềm vui</small></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap customer-section category-shortcut">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">KHÁM PHÁ THEO SỞ THÍCH</span>
+            <h2>Hôm nay bạn muốn <em>gì?</em></h2>
+          </div>
+          <a routerLink="/categories" class="text-link">Tất cả danh mục <span>↗</span></a>
+        </div>
+        <div class="category-chips">
+          @for (category of categories; track category.name) {
+            <button
+              [class]="'category-chip ' + category.tone"
+              type="button"
+              (click)="categoryFilter.set(category.name)"
+            >
+              <span>{{ category.icon }}</span
+              >{{ category.name }}<small>{{ category.count }}</small>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="wrap customer-section results-section" id="event-results">
+        <div class="section-heading results-heading">
+          <div>
+            <span class="eyebrow">CHỌN RIÊNG CHO BẠN</span>
+            <h2>Sự kiện <em>sắp tới</em></h2>
+            <p class="section-subtitle">{{ filteredEvents().length }} trải nghiệm đang mở bán</p>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <label class="filter-search"
+            ><span>⌕</span
+            ><input
+              type="search"
+              placeholder="Tên sự kiện hoặc địa điểm"
+              [value]="query()"
+              (input)="updateQuery($any($event.target).value)"
+          /></label>
+          <label class="filter-select"
+            ><span>Danh mục</span
+            ><select
+              [value]="categoryFilter()"
+              (change)="categoryFilter.set($any($event.target).value)"
+            >
+              <option>Tất cả</option>
+              @for (category of categories; track category.name) {
+                <option>{{ category.name }}</option>
+              }
+            </select></label
+          >
+          <label class="filter-select"
+            ><span>Ngày diễn ra</span
+            ><input
+              type="date"
+              [value]="dateFilter()"
+              (change)="dateFilter.set($any($event.target).value)"
+          /></label>
+          <label class="filter-select sort-filter"
+            ><span>Sắp xếp</span
+            ><select [value]="sortOrder()" (change)="sortOrder.set($any($event.target).value)">
+              <option value="soonest">Sắp diễn ra</option>
+              <option value="price-low">Giá thấp đến cao</option>
+            </select></label
+          >
+          <button
+            class="clear-filter"
+            type="button"
+            (click)="query.set(''); categoryFilter.set('Tất cả'); dateFilter.set('')"
+          >
+            Xóa lọc
+          </button>
+        </div>
+        @if (filteredEvents().length) {
+          <div class="event-grid">
+            @for (event of filteredEvents(); track event.id) {
+              <article class="event-card">
+                <a class="event-image" [routerLink]="['/events', event.id]"
+                  ><img [src]="event.image" [alt]="event.title" loading="lazy" />
+                  @if (event.badge) {
+                    <span class="event-badge">{{ event.badge }}</span>
+                  }
+                  <span class="image-arrow">↗</span></a
+                >
+                <div class="event-card-content">
+                  <div class="event-meta">
+                    <span>{{ event.category }}</span
+                    ><span>{{ event.dateValue | date: 'dd.MM.yyyy' }}</span>
+                  </div>
+                  <h3>
+                    <a [routerLink]="['/events', event.id]">{{ event.title }}</a>
+                  </h3>
+                  <p class="event-place"><span>⌖</span>{{ event.venue }} · {{ event.city }}</p>
+                  <div class="event-card-foot">
+                    <strong>{{ formatPrice(event.price) }}<small> / vé</small></strong
+                    ><a [routerLink]="['/events', event.id]">Chi tiết <span>↗</span></a>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <span>⌕</span>
+            <h3>Chưa tìm thấy sự kiện</h3>
+            <p>Thử đổi từ khóa hoặc điều chỉnh bộ lọc nhé.</p>
+            <button
+              type="button"
+              (click)="query.set(''); categoryFilter.set('Tất cả'); dateFilter.set('')"
+            >
+              Xem tất cả sự kiện
+            </button>
+          </div>
+        }
+      </section>
+</main>

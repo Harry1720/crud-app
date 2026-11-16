@@ -10,8 +10,11 @@ export interface User {
   dateOfBirth?: string;
   gender?: string;
   status?: string;
+  role?: 'ADMIN' | 'MAKER' | 'CHECKER' | 'CUSTOMER' | string;
   createdAt?: string;
   updatedAt?: string;
+  avatarUrl?: string;
+  avatarPublicId?: string;
 }
 
 export interface UserResponse {
@@ -27,6 +30,8 @@ export interface UserResponse {
   phoneNumber?: string;
   dateOfBirth?: string;
   gender?: string;
+  avatarUrl?: string;
+  avatarPublicId?: string;
 }
 
 export interface CreateUserRequest {
@@ -38,6 +43,14 @@ export interface CreateUserRequest {
   phoneNumber?: string;
   dateOfBirth?: string;
   gender?: string;
+}
+
+export interface CreateStaffUserRequest extends CreateUserRequest {
+  password: string;
+  firstName: string;
+  lastName?: string;
+  phoneNumber: string;
+  role: 'MAKER' | 'CHECKER';
 }
 
 export interface UpdateUserRequest {

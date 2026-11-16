@@ -1,0 +1,22 @@
+<div class="admin-shell">
+  <aside class="admin-sidebar">
+    <a class="admin-brand" routerLink="/admin/dashboard"
+      ><span>e</span> eventra<span>.</span><small>ADMIN</small></a
+    >
+    <div class="admin-sidebar-label">TỔNG QUAN</div>
+    <nav>
+      <a routerLink="/admin/dashboard" routerLinkActive="active"><i>▦</i>Dashboard</a>
+    </nav>
+    <div class="admin-sidebar-label">QUẢN LÝ</div>
+    <nav>
+      <a routerLink="/admin/users" routerLinkActive="active"><i>♙</i>Người dùng</a>
+      <a routerLink="/admin/events" routerLinkActive="active"><i>◷</i>Sự kiện</a>
+      <a routerLink="/admin/categories" routerLinkActive="active"><i>▤</i>Danh mục event</a>
+    </nav>
+    <div class="admin-sidebar-bottom">
+      <span class="admin-avatar">AD</span><span><b>Quản trị viên</b><small>ADMIN</small></span
+      ><a routerLink="/" aria-label="Về trang chủ">↗</a>
+    </div>
+  </aside>
+  <div class="admin-main"><router-outlet /></div>
+</div>

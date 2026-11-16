@@ -1,0 +1,70 @@
+<main class="customer-page">
+      @let booking = currentBooking();
+      <section class="wrap booking-detail-page">
+        <div class="breadcrumb">
+          <a routerLink="/bookings">Vé của tôi</a><span>/</span><b>Chi tiết vé</b>
+        </div>
+        <div class="booking-detail-heading">
+          <a routerLink="/bookings" class="back-link">← Quay lại vé của tôi</a
+          ><span [class]="'booking-status ' + booking.statusClass">{{ booking.status }}</span>
+          <h1>Chi tiết <em>đặt vé</em></h1>
+          <p>
+            Mã đặt chỗ <b>{{ booking.id }}</b>
+          </p>
+        </div>
+        <div class="digital-ticket">
+          <div class="digital-ticket-main">
+            <div class="digital-ticket-image">
+              <img [src]="booking.event.image" [alt]="booking.event.title" /><span>{{
+                booking.event.category
+              }}</span>
+            </div>
+            <div class="digital-ticket-info">
+              <span class="eyebrow">VÉ ĐIỆN TỬ · {{ booking.id }}</span>
+              <h2>{{ booking.event.title }}</h2>
+              <div class="ticket-detail-facts">
+                <div>
+                  <small>Ngày và giờ</small><b>{{ booking.event.date }}</b>
+                </div>
+                <div>
+                  <small>Địa điểm</small><b>{{ booking.event.venue }}</b
+                  ><small>{{ booking.event.city }}</small>
+                </div>
+              </div>
+              <hr />
+              <div class="ticket-detail-facts">
+                <div>
+                  <small>Loại vé</small><b>{{ booking.ticket }}</b>
+                </div>
+                <div>
+                  <small>Số lượng</small><b>{{ booking.quantity }} vé</b>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ticket-stub">
+            <div class="fake-qr" aria-label="Mã QR minh họa">
+              <span></span><span></span><span></span><span></span><i>e.</i>
+            </div>
+            <b>Quét mã tại cổng</b><small>Mã QR minh họa</small>
+            <div class="barcode"></div>
+            <small>{{ booking.id }}</small>
+          </div>
+        </div>
+        <p class="demo-caption ticket-caption">
+          Vé mẫu để xem bố cục. Mã QR chưa dùng để check-in thực tế.
+        </p>
+        @if (booking.statusClass === 'cancelled') {
+          <div class="refund-status-note">
+            <b>Trạng thái hoàn vé</b
+            ><span>Đang xử lý · khoản hoàn sẽ được gửi về phương thức thanh toán ban đầu.</span>
+          </div>
+        }
+        <div class="booking-detail-actions">
+          <a class="secondary-button" routerLink="/bookings">← Danh sách vé</a
+          ><button class="primary-button" type="button" (click)="printTicket()">
+            In vé <span>↗</span>
+          </button>
+        </div>
+      </section>
+</main>

@@ -13,9 +13,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) =>
     next: Có nghĩa là "Cho qua". Nó là cái chốt gác. Bạn gọi next() tức là cho phép gói hàng tiếp tục bay đi đến trạm tiếp theo, hoặc bay thẳng lên Server.
     */    
 {
-    // Login là endpoint public. Không gửi access token cũ/hết hạn kèm request này,
+    // Login và đăng ký là endpoint public. Không gửi access token cũ/hết hạn kèm request,
     // vì Resource Server có thể từ chối token trước khi request tới controller.
-    if (req.url.endsWith('/auth/login')) {
+    const requestPath = req.url.split('?')[0];
+    const isPublicLogin = requestPath.endsWith('/auth/login');
+    const isPublicSignup = req.method === 'POST' && requestPath.endsWith('/api/users');
+
+    if (isPublicLogin || isPublicSignup) {
         return next(req);
     }
 

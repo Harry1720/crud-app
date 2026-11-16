@@ -1,0 +1,48 @@
+<main class="customer-page">
+      <section class="account-shell">
+        <div class="wrap account-layout">
+          <app-customer-account-navigation activePage="bookings" [fullName]="profile().fullName" />
+          <div class="account-content">
+            <div class="account-title">
+              <div>
+                <span class="eyebrow">NHỮNG CUỘC HẸN CỦA BẠN</span>
+                <h1>Vé của <em>tôi</em></h1>
+                <p>Lưu giữ và quản lý các sự kiện bạn đã đặt.</p>
+              </div>
+            </div>
+            <div class="booking-tabs">
+              <button class="active" type="button">Tất cả <span>3</span></button
+              ><button type="button">Sắp diễn ra <span>1</span></button
+              ><button type="button">Đã hoàn thành <span>1</span></button>
+            </div>
+            <div class="booking-list">
+              @for (booking of bookings(); track booking.id) {
+                <article class="booking-card">
+                  <img [src]="booking.event.image" [alt]="booking.event.title" />
+                  <div class="booking-card-info">
+                    <span class="booking-category"
+                      >{{ booking.event.category }} <i>·</i>
+                      {{ booking.event.dateValue | date: 'dd.MM.yyyy' }}</span
+                    >
+                    <h2>{{ booking.event.title }}</h2>
+                    <p>⌖ {{ booking.event.venue }}</p>
+                    <div class="booking-card-bottom">
+                      <span [class]="'booking-status ' + booking.statusClass">{{
+                        booking.status
+                      }}</span
+                      ><span>{{ booking.ticket }} · {{ booking.quantity }} vé</span>
+                    </div>
+                  </div>
+                  <a
+                    class="booking-open"
+                    [routerLink]="['/bookings', booking.id]"
+                    [attr.aria-label]="'Xem vé ' + booking.id"
+                    >↗</a
+                  >
+                </article>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+</main>

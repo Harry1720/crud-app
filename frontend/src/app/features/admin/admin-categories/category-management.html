@@ -1,0 +1,140 @@
+<section class="admin-page">
+      <header class="admin-page-header">
+        <div>
+          <span class="admin-kicker">TỔ CHỨC NỘI DUNG</span>
+          <h1>Danh mục event</h1>
+          <p>Quản lý danh mục hiển thị trong khu vực khám phá.</p>
+        </div>
+        <button class="admin-cta" type="button" (click)="openCategory()">
+          <span>＋</span> Thêm danh mục
+        </button>
+      </header>
+      <div class="category-summary">
+        <div>
+          <span>Tổng danh mục</span><b>{{ categories().length }}</b>
+        </div>
+        <div>
+          <span>Đang hoạt động</span><b>{{ activeCategories() }}</b>
+        </div>
+      </div>
+      <section class="admin-panel category-management">
+        <div class="panel-heading">
+          <div>
+            <h2>Tất cả danh mục</h2>
+            <p>Ẩn danh mục thay vì xóa để giữ dữ liệu sự kiện.</p>
+          </div>
+          <label class="admin-search compact-search"
+            ><span>⌕</span
+            ><input
+              type="search"
+              placeholder="Tìm danh mục..."
+              [value]="categorySearch()"
+              (input)="categorySearch.set($any($event.target).value)"
+          /></label>
+        </div>
+        <div class="category-admin-grid">
+          @for (category of visibleCategories(); track category.id) {
+            <article class="category-admin-card">
+              <div class="category-admin-top">
+                <span class="category-admin-icon">
+                  @if (isImageUrl(category.bannerImageUrl)) {
+                    <img [src]="category.bannerImageUrl" [alt]="category.name + ' minh họa'" />
+                  } @else {
+                    {{ category.bannerImageUrl || '✳' }}
+                  }</span
+                ><span
+                  [class]="
+                    'status-pill ' +
+                    (category.deletedAt ? 'deleted' : category.status.toLowerCase())
+                  "
+                  >{{
+                    category.deletedAt
+                      ? 'Đã xóa mềm'
+                      : category.status === 'ACTIVE'
+                        ? 'Đang hoạt động'
+                        : 'Đã ẩn'
+                  }}</span
+                >
+              </div>
+              <h3>{{ category.name }}</h3>
+              <p>{{ category.description }}</p>
+              <div class="category-card-foot">
+                <div>
+                  @if (category.deletedAt) {
+                    <button
+                      class="restore-action"
+                      type="button"
+                      (click)="restoreCategory(category.id)"
+                    >
+                      Khôi phục
+                    </button>
+                  } @else {
+                    <button type="button" (click)="openCategory(category)">Sửa</button>
+                    <button
+                      type="button"
+                      [class.restore-action]="category.status === 'INACTIVE'"
+                      (click)="toggleCategory(category.id)"
+                    >
+                      {{ category.status === 'ACTIVE' ? 'Ẩn' : 'Hiện' }}
+                    </button>
+                    <button type="button" (click)="softDeleteCategory(category.id)">Xóa</button>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+      @if (categoryModal()) {
+        <div class="modal-backdrop" (click)="closeCategoryModal()">
+          <form class="admin-modal" (ngSubmit)="saveCategory()" (click)="$event.stopPropagation()">
+            <button class="modal-close" type="button" (click)="closeCategoryModal()">×</button
+            ><span class="modal-icon">✳</span
+            ><span class="admin-kicker">{{ editingCategoryId() ? 'CẬP NHẬT' : 'TẠO MỚI' }}</span>
+            <h2>{{ editingCategoryId() ? 'Sửa danh mục' : 'Thêm danh mục' }}</h2>
+            <label class="admin-field"
+              >Tên danh mục<input
+                name="categoryName"
+                [value]="categoryDraft().name"
+                (input)="updateCategoryDraft('name', $any($event.target).value)"
+                required /></label
+            ><label class="admin-field"
+              >Mô tả<textarea
+                name="categoryDescription"
+                rows="3"
+                [value]="categoryDraft().description"
+                (input)="updateCategoryDraft('description', $any($event.target).value)"
+              ></textarea>
+            </label>
+            <div class="category-image-picker">
+              <span class="category-admin-icon category-image-preview">
+                @if (isImageUrl(categoryImagePreview())) {
+                  <img [src]="categoryImagePreview()" alt="Xem trước hình minh họa" />
+                } @else {
+                  {{ categoryImagePreview() || '✳' }}
+                }
+              </span>
+              <label class="admin-field"
+                >Hình minh họa<input
+                  name="categoryImage"
+                  type="file"
+                  accept="image/*"
+                  (change)="selectCategoryImage($event)"
+              /></label>
+              <small>Chọn ảnh PNG, JPG hoặc WebP, tối đa 5 MB.</small>
+            </div>
+            @if (categoryError()) {
+              <p class="field-error">{{ categoryError() }}</p>
+            }
+            <div class="modal-actions">
+              <button class="admin-secondary" type="button" (click)="closeCategoryModal()">
+                Hủy</button
+              ><button class="admin-cta" type="submit">Lưu danh mục</button>
+            </div>
+          </form>
+        </div>
+      }
+      @if (toast()) {
+        <div class="admin-toast">✓ {{ toast() }}</div>
+      }
+</section>

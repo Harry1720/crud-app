@@ -1,0 +1,75 @@
+<main class="customer-page">
+      <section class="account-shell">
+        <div class="wrap account-layout">
+          <app-customer-account-navigation activePage="profile-edit" [fullName]="profile().fullName" />
+          <div class="account-content">
+            <div class="account-title">
+              <div>
+                <span class="eyebrow">CẬP NHẬT TÀI KHOẢN</span>
+                <h1>Chỉnh sửa <em>hồ sơ</em></h1>
+                <p>Thông tin mới được lưu tạm trong giao diện này.</p>
+              </div>
+            </div>
+            <form class="profile-edit-card" (ngSubmit)="saveProfile()">
+              <div class="profile-card-heading">
+                <div>
+                  <h2>Thông tin cá nhân</h2>
+                  <p>Cập nhật thông tin liên hệ của bạn</p>
+                </div>
+                <div class="profile-avatar edit-avatar">MA</div>
+              </div>
+              <div class="form-grid">
+                <label
+                  >Họ và tên<input
+                    name="fullName"
+                    [ngModel]="profile().fullName"
+                    (ngModelChange)="updateProfile('fullName', $event)"
+                    required /></label
+                ><label
+                  >Email<input
+                    name="email"
+                    type="email"
+                    [ngModel]="profile().email"
+                    (ngModelChange)="updateProfile('email', $event)"
+                    required /></label
+                ><label
+                  >Số điện thoại<input
+                    name="phone"
+                    [ngModel]="profile().phone"
+                    (ngModelChange)="updateProfile('phone', $event)" /></label
+                ><label
+                  >Ngày sinh<input
+                    name="birthDate"
+                    type="date"
+                    [ngModel]="profile().birthDate"
+                    (ngModelChange)="updateProfile('birthDate', $event)" /></label
+                ><label
+                  >Giới tính<select
+                    name="gender"
+                    [ngModel]="profile().gender"
+                    (ngModelChange)="updateProfile('gender', $event)"
+                  >
+                    <option>Nữ</option>
+                    <option>Nam</option>
+                    <option>Khác</option>
+                    <option>Không muốn chia sẻ</option>
+                  </select></label
+                ><label
+                  >Địa chỉ<input
+                    name="address"
+                    [ngModel]="profile().address"
+                    (ngModelChange)="updateProfile('address', $event)"
+                /></label>
+              </div>
+              <div class="edit-actions">
+                <a class="secondary-button" routerLink="/account">Hủy</a
+                ><button class="primary-button" type="submit">Lưu thay đổi <span>↗</span></button>
+              </div>
+              @if (savedMessage()) {
+                <p class="saved-message">✓ Hồ sơ mẫu đã được cập nhật.</p>
+              }
+            </form>
+          </div>
+        </div>
+      </section>
+</main>

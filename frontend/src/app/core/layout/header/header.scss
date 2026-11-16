@@ -53,8 +53,8 @@
 }
 
 .main-nav {
-  gap: 34px;
-  margin-left: 70px;
+  gap: 25px;
+  margin-left: 35px;
 }
 
 .main-nav > a,
@@ -64,6 +64,19 @@
   font-weight: 650;
   text-decoration: none;
   transition: color 160ms ease;
+}
+
+.nav-notification-count {
+  display: inline-grid;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  place-items: center;
+  border-radius: 99px;
+  background: #f3edff;
+  color: #7058d7;
+  font-size: 8px;
+  font-weight: 800;
 }
 
 .main-nav > a:hover,
@@ -87,7 +100,21 @@
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
-  transition: background 160ms ease, transform 160ms ease;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.header-avatar {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e2dcff;
+  color: #5948ac;
+  font-size: 8px;
+  font-weight: 800;
 }
 
 .signup-link:hover {
@@ -179,5 +206,25 @@
   .mobile-actions .mobile-signup {
     background: #7058e8;
     color: #fff;
+  }
+}
+
+@media (max-width: 1020px) and (min-width: 761px) {
+  .header-inner {
+    width: calc(100% - 32px);
+  }
+  .main-nav {
+    gap: 10px;
+    margin-left: 8px;
+  }
+  .main-nav > a,
+  .login-link {
+    font-size: 11px;
+  }
+  .header-actions {
+    gap: 12px;
+  }
+  .signup-link {
+    padding: 0 12px;
   }
 }
