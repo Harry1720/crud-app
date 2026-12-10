@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 export type CustomerAccountPage = 'account' | 'profile-edit' | 'bookings' | 'notifications';
@@ -9,6 +9,11 @@ export type CustomerAccountPage = 'account' | 'profile-edit' | 'bookings' | 'not
   templateUrl: './customer-account-navigation.html',
 })
 export class CustomerAccountNavigation {
-  @Input() activePage: CustomerAccountPage = 'account';
-  @Input() fullName = 'Người dùng';
+  readonly activePage = input<CustomerAccountPage>('account');
+  readonly fullName = input('Người dùng');
+  readonly avatarUrl = input('');
+
+  get initials(): string {
+    return this.fullName().split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]).join('').toUpperCase();
+  }
 }

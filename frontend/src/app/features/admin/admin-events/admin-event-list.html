@@ -1,127 +1,13 @@
 <section class="admin-page">
-      <header class="admin-page-header">
-        <div>
-          <span class="admin-kicker">QUẢN LÝ NỘI DUNG</span>
-          <h1>Sự kiện</h1>
-          <p>Xem thông tin và tình trạng các sự kiện trên nền tảng.</p>
-        </div>
-        <span class="readonly-note">Chỉ xem và hủy sự kiện</span>
-      </header>
-      <div class="event-overview-cards">
-        <div>
-          <span>Đang diễn ra</span><b>{{ publishedEvents() }}</b
-          ><i class="active-dot"></i>
-        </div>
-        <div>
-          <span>Đã kết thúc</span><b>{{ completedEvents() }}</b>
-        </div>
-        <div>
-          <span>Đã hủy</span><b>{{ cancelledEvents() }}</b>
-        </div>
-      </div>
-      <section class="admin-panel event-management">
-        <div class="event-toolbar">
-          <label class="admin-search"
-            ><span>⌕</span
-            ><input
-              type="search"
-              placeholder="Tìm sự kiện, địa điểm..."
-              [value]="search()"
-              (input)="search.set($any($event.target).value)" /></label
-          ><select
-            [value]="eventStatusFilter()"
-            (change)="eventStatusFilter.set($any($event.target).value)"
-          >
-            <option value="ALL">Tất cả trạng thái</option>
-            <option value="PUBLISHED">Đang diễn ra</option>
-            <option value="COMPLETED">Đã kết thúc</option>
-            <option value="CANCELLED">Đã hủy</option>
-          </select>
-        </div>
-        <div class="recent-table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>SỰ KIỆN</th>
-                <th>NGÀY</th>
-                <th>VÉ ĐÃ BÁN</th>
-                <th>DOANH THU</th>
-                <th>TRẠNG THÁI</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (event of filteredEvents(); track event.id) {
-                <tr>
-                  <td>
-                    <div class="event-cell">
-                      <img [src]="event.image" [alt]="event.title" /><span
-                        ><b>{{ event.title }}</b
-                        ><small>{{ event.category }} · {{ event.venue }}</small></span
-                      >
-                    </div>
-                  </td>
-                  <td>{{ event.date }}</td>
-                  <td>{{ event.sold }}</td>
-                  <td>{{ formatPrice(event.revenue) }}</td>
-                  <td>
-                    <span [class]="'status-pill ' + event.status.toLowerCase()">{{
-                      statusLabel(event.status)
-                    }}</span>
-                  </td>
-                  <td>
-                    <a
-                      class="row-arrow"
-                      [routerLink]="['/admin/events', event.id]"
-                      aria-label="Xem chi tiết"
-                      >↗</a
-                    >
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="table-empty">Không có sự kiện phù hợp.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <div class="table-footer">
-          Đang hiển thị {{ filteredEvents().length }} trên {{ events().length }} sự kiện
-        </div>
-      </section>
-      @if (cancelTarget(); as target) {
-        <div class="modal-backdrop" (click)="cancelTarget.set(null)">
-          <section class="admin-modal" (click)="$event.stopPropagation()">
-            <button class="modal-close" type="button" (click)="cancelTarget.set(null)">×</button
-            ><span class="modal-icon warning">!</span><span class="admin-kicker">HỦY SỰ KIỆN</span>
-            <h2>{{ target.title }}</h2>
-            <p>
-              Sự kiện sẽ chuyển sang trạng thái “Đã hủy”. Nhập lý do để lưu cùng thông tin sự kiện.
-            </p>
-            <label class="admin-field"
-              >Lý do hủy<textarea
-                rows="4"
-                [value]="cancelReason()"
-                (input)="cancelReason.set($any($event.target).value)"
-                placeholder="Ví dụ: địa điểm phát sinh vấn đề..."
-                required
-              ></textarea>
-            </label>
-            @if (cancelError()) {
-              <p class="field-error">{{ cancelError() }}</p>
-            }
-            <div class="modal-actions">
-              <button class="admin-secondary" type="button" (click)="cancelTarget.set(null)">
-                Quay lại</button
-              ><button class="admin-danger" type="button" (click)="cancelEvent()">
-                Xác nhận hủy
-              </button>
-            </div>
-          </section>
-        </div>
-      }
-      @if (toast()) {
-        <div class="admin-toast">✓ {{ toast() }}</div>
-      }
+  <header class="admin-page-header"><div><span class="admin-kicker">QUẢN LÝ NỘI DUNG</span><h1>Sự kiện</h1><p>Thông tin đồng bộ trực tiếp từ hệ thống sự kiện.</p></div><span class="readonly-note">Chỉ xem</span></header>
+  <div class="event-overview-cards"><div><span>Đã xuất bản</span><b>{{ publishedEvents() }}</b></div><div><span>Đã kết thúc</span><b>{{ completedEvents() }}</b></div><div><span>Đã hủy</span><b>{{ cancelledEvents() }}</b></div></div>
+  <section class="admin-panel event-management">
+    <div class="event-toolbar"><label class="admin-search"><span>⌕</span><input type="search" placeholder="Tìm sự kiện, địa điểm..." [value]="search()" (input)="search.set($any($event.target).value)" /></label><select [value]="eventStatusFilter()" (change)="eventStatusFilter.set($any($event.target).value)"><option value="ALL">Tất cả trạng thái</option><option value="DRAFT">Bản nháp</option><option value="PENDING_APPROVAL">Chờ duyệt</option><option value="PUBLISHED">Đã xuất bản</option><option value="REJECTED">Bị từ chối</option><option value="COMPLETED">Đã kết thúc</option><option value="CANCELLED">Đã hủy</option></select></div>
+    @if (loading()) { <p class="table-empty" role="status">Đang tải sự kiện…</p> }
+    @else if (error()) { <div class="table-empty" role="alert">{{ error() }} <button type="button" (click)="retry()">Thử lại</button></div> }
+    @else { <div class="recent-table-wrap"><table class="admin-table"><thead><tr><th>SỰ KIỆN</th><th>NGÀY</th><th>SỨC CHỨA</th><th>TRẠNG THÁI</th><th></th></tr></thead><tbody>
+      @for (event of filteredEvents(); track event.id) { <tr><td><div class="event-cell"><img [src]="event.image" [alt]="event.title" /><span><b>{{ event.title }}</b><small>{{ event.category }} · {{ event.venue }}</small></span></div></td><td>{{ event.date }}</td><td>{{ event.capacity }}</td><td><span [class]="'status-pill ' + event.status.toLowerCase()">{{ statusLabel(event.status) }}</span></td><td><a class="row-arrow" [routerLink]="['/admin/events', event.id]" aria-label="Xem chi tiết">↗</a></td></tr> }
+      @empty { <tr><td colspan="5" class="table-empty">Không có sự kiện phù hợp.</td></tr> }
+    </tbody></table></div><div class="table-footer">Đang hiển thị {{ filteredEvents().length }} trên {{ events().length }} sự kiện</div> }
+  </section>
 </section>

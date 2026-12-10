@@ -1,0 +1,100 @@
+---
+title: Cấu hình đăng nhập OIDC với Keycloak
+description: Hướng dẫn cấu hình hai client ticket-frontend và ticket-app cho ứng dụng Eventra.
+---
+
+# Cấu hình đăng nhập OIDC với Keycloak
+
+Ứng dụng dùng **OIDC Authorization Code Flow với PKCE**. Keycloak xử lý đăng nhập và kết nối tới Identity Provider (IdP). Angular nhận access token; backend xác minh JWT và dùng client riêng để gọi Keycloak Admin API.
+
+## 1. Cấu hình client frontend `ticket-frontend`
+
+Trong realm `ticket_management_realm`, cập nhật client `ticket-frontend`:
+
+| Thiết lập | Giá trị |
+| --- | --- |
+| Client authentication | Tắt (public client) |
+| Standard flow | Bật |
+| Direct access grants | Tắt |
+| PKCE code challenge method | `S256` |
+| Valid redirect URI | `http://localhost:4200/login` |
+| Valid post-logout redirect URI | `http://localhost:4200/` |
+| Web origin | `http://localhost:4200` |
+
+Frontend đã cấu hình issuer `http://localhost:8081/realms/ticket_management_realm` và client ID `ticket-frontend` trong `frontend/src/app/core/services/auth.service.ts`. Không đặt client secret trong Angular.
+
+### Đăng nhập bằng email và đăng ký
+
+Trong **Realm settings → Login**, cấu hình:
+
+| Thiết lập | Giá trị |
+| --- | --- |
+| User registration | Bật |
+| Email as username | Bật |
+| Login with email | Bật |
+| Edit username | Tắt |
+| Duplicate emails | Tắt |
+
+`Email as username` làm Keycloak dùng email làm username nội bộ và bỏ trường username khỏi form đăng ký. Người dùng đăng nhập bằng email; backend vẫn có thể nhận claim `preferred_username` để lưu username nội bộ. Với tài khoản đã tồn tại, cần bảo đảm email trong hồ sơ Keycloak đã được xác minh và không bị trùng.
+
+Frontend `/login` chuyển thẳng sang đăng nhập OIDC; `/signup` dùng OIDC `prompt=create` để mở form đăng ký gốc của Keycloak. Form không còn gửi đăng ký sang API custom của backend. Các trường hiện có của Keycloak được giữ nguyên vì theme bên dưới chỉ đổi CSS, không thay template hoặc cấu hình User Profile.
+
+### Giao diện đăng nhập và đăng ký Eventra
+
+Theme CSS nằm tại `keycloak/themes/eventra/login`. `docker-compose.yml` mount thư mục này vào Keycloak. Khởi động lại container Keycloak sau khi cập nhật mount, sau đó trong realm mở **Realm settings → Themes → Login theme**, chọn `eventra` và lưu. Theme dùng template gốc của Keycloak nên đăng nhập, đăng ký, quên mật khẩu và các bước OIDC khác vẫn dùng đúng form native.
+
+Theme được cấu hình cho locale `vi` và `en`. Chọn tiếng Việt làm ngôn ngữ mặc định trong **Realm settings → Localization** nếu muốn giao diện Keycloak hiển thị tiếng Việt; việc này không thêm hoặc xóa trường đăng ký.
+
+## 2. Cấu hình Identity Provider
+
+Trong realm, mở **Identity Providers** và thêm IdP cần dùng, ví dụ Google hoặc Microsoft. Điền thông tin client mà IdP cấp. Khi đăng ký ứng dụng ở phía IdP, dùng callback URL do Keycloak hiển thị; callback này thường có dạng:
+
+```text
+http://localhost:8081/realms/ticket_management_realm/broker/<provider-alias>/endpoint
+```
+
+Đảm bảo IdP trả về claim email. Ứng dụng cần claim `email` để tạo hồ sơ người dùng trong DB ở lần đăng nhập đầu tiên. Keycloak sẽ hiển thị lựa chọn IdP trên trang đăng nhập của realm.
+
+Gán realm role `CUSTOMER` làm role mặc định cho người dùng mới, bao gồm người dùng được tạo lần đầu qua IdP. Các role phải có trong access token để backend phân quyền.
+
+## 3. Cấu hình client backend `ticket-app`
+
+Client `ticket-app` được backend sử dụng cho Keycloak Admin API; giữ client này ở dạng **confidential**:
+
+| Thiết lập | Giá trị |
+| --- | --- |
+| Client authentication | Bật (confidential client) |
+| Service accounts | Bật |
+| Standard flow | Tắt |
+| Direct access grants | Tắt |
+
+Cấp cho service account các quyền `realm-management` cần để truy vấn, xem và quản lý user, cũng như xem và gán realm role. Backend cần các quyền này để tạo user, đọc role và cập nhật role.
+
+Đặt client secret của `ticket-app` trong biến môi trường `KEYCLOAK_ADMIN_CLIENT_SECRET`. Mặc định backend dùng client ID `ticket-app`; có thể ghi đè bằng `KEYCLOAK_ADMIN_CLIENT_ID`.
+
+Các biến môi trường backend:
+
+| Biến | Mặc định / yêu cầu |
+| --- | --- |
+| `KEYCLOAK_URL` | `http://localhost:8081` |
+| `KEYCLOAK_REALM` | `ticket_management_realm` |
+| `KEYCLOAK_ADMIN_CLIENT_ID` | `ticket-app` |
+| `KEYCLOAK_ADMIN_CLIENT_SECRET` | Bắt buộc: secret của client `ticket-app` |
+| `KEYCLOAK_ISSUER_URI` | `http://localhost:8081/realms/ticket_management_realm` |
+| `KEYCLOAK_JWKS_URI` | `http://localhost:8081/realms/ticket_management_realm/protocol/openid-connect/certs` |
+
+Ví dụ chạy backend trên macOS/Linux:
+
+```bash
+export KEYCLOAK_ADMIN_CLIENT_SECRET='<secret-của-ticket-app>'
+cd ticket-management-backend
+./mvnw spring-boot:run
+```
+
+## 4. Đồng bộ hồ sơ người dùng
+
+Sau khi OIDC login hoàn tất, Angular gọi `POST /api/users/me` kèm access token. Backend tạo hồ sơ DB cho Keycloak user mới từ các claim `sub`, `preferred_username`, `given_name`, `family_name`, `name` và `email`. Hồ sơ đã tồn tại sẽ được dùng lại. Claim `email` là bắt buộc; email trùng với hồ sơ có Keycloak ID khác sẽ bị từ chối để tránh tự động liên kết nhầm tài khoản.
+
+## 5. Khi chạy ở môi trường khác
+
+Nếu frontend không chạy tại `http://localhost:4200` hoặc Keycloak dùng realm/host khác, cập nhật OIDC config trong `frontend/src/app/core/services/auth.service.ts`, redirect URI và web origin của `ticket-frontend`, callback URL của IdP, các biến môi trường backend và CORS allowlist trong `SecurityConfig`.

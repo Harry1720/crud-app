@@ -720,6 +720,44 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 11px;
 }
+.category-state-card {
+  display: flex;
+  min-height: 110px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 18px;
+  border: 1px solid #ececf1;
+  border-radius: 9px;
+  background: #fff;
+  color: #81808c;
+  font-size: 10px;
+}
+.category-state-error {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #a44e47;
+  text-align: center;
+}
+.category-state-error p {
+  margin: 0;
+  font-size: 9px;
+}
+.category-loader {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7058d9;
+  box-shadow: 0 0 0 5px #f0edff;
+  animation: category-pulse 1s infinite alternate;
+}
+@keyframes category-pulse {
+  to {
+    box-shadow: 0 0 0 8px #f0edff;
+  }
+}
 .category-admin-card {
   padding: 14px;
   border: 1px solid #eeedf1;

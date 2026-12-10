@@ -85,7 +85,11 @@
       </div>
     </div>
 
-    @if (filteredEvents().length > 0) {
+    @if (loading()) {
+      <p class="empty-results" role="status">Đang tải sự kiện…</p>
+    } @else if (error()) {
+      <p class="empty-results" role="alert">{{ error() }}</p>
+    } @else if (filteredEvents().length > 0) {
       <div class="event-grid">
         @for (event of filteredEvents(); track event.id) {
           <article class="event-card">
@@ -101,7 +105,7 @@
               <div class="event-meta"><span>{{ event.category }}</span><span>{{ event.date }}</span></div>
               <h3>{{ event.title }}</h3>
               <p class="event-venue"><span aria-hidden="true">⌖</span> {{ event.venue }} · {{ event.city }}</p>
-              <div class="event-card-bottom"><strong>{{ event.price }}</strong><a [routerLink]="'/signup'" [attr.aria-label]="'Đăng ký để đặt vé ' + event.title">Đặt vé <span aria-hidden="true">↗</span></a></div>
+              <div class="event-card-bottom"><strong>{{ event.price }}</strong><a [routerLink]="['/events', event.id]" [attr.aria-label]="'Xem sự kiện ' + event.title">Chi tiết <span aria-hidden="true">↗</span></a></div>
             </div>
           </article>
         }

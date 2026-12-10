@@ -13,7 +13,6 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 import java.time.OffsetDateTime;
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -32,22 +31,11 @@ public class TicketRequestDTO {
     @Positive(message = "INVALID_TICKET_QUANTITY")
     int quantityTotal;
 
-    @PositiveOrZero(message = "INVALID_TICKET_QUANTITY")
-    int quantitySold;
-
-    @PositiveOrZero(message = "INVALID_TICKET_QUANTITY")
-    int quantityHeld;
-
     OffsetDateTime saleStartDatetime;
     OffsetDateTime saleEndDatetime;
 
     @Positive(message = "INVALID_TICKET_MAX_PER_BOOKING")
     int maxPerBooking;
-
-    @AssertTrue(message = "INVALID_TICKET_INVENTORY")
-    public boolean isInventoryWithinTotal() {
-        return (long) quantitySold + quantityHeld <= quantityTotal;
-    }
 
     @AssertTrue(message = "INVALID_TICKET_MAX_PER_BOOKING")
     public boolean isMaxPerBookingWithinTotal() {

@@ -18,22 +18,46 @@
     <nav class="main-nav" [class.is-open]="menuOpen" aria-label="Điều hướng chính">
       <a routerLink="/explore" (click)="closeMenu()">Khám phá</a>
       <a routerLink="/categories" (click)="closeMenu()">Danh mục</a>
-      <a routerLink="/bookings" (click)="closeMenu()">Vé của tôi</a>
-      <a routerLink="/notifications" (click)="closeMenu()"
-        >Thông báo <span class="nav-notification-count">2</span></a
-      >
-      <a routerLink="/account" (click)="closeMenu()">Tài khoản</a>
-      <div class="mobile-actions">
-        <a class="mobile-login" routerLink="/account" (click)="closeMenu()">Hồ sơ cá nhân</a>
-        <a class="mobile-signup" routerLink="/explore" (click)="closeMenu()">Tìm sự kiện</a>
-      </div>
     </nav>
 
     <div class="header-actions">
-      <a class="login-link" routerLink="/bookings">Vé của tôi</a>
-      <a class="signup-link" routerLink="/account"
-        ><span class="header-avatar">MA</span> Tài khoản</a
-      >
+      <div class="account-menu" (click)="$event.stopPropagation()">
+        <button
+          class="account-trigger"
+          type="button"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="accountMenuOpen"
+          (click)="accountMenuOpen = !accountMenuOpen"
+        >
+          <span class="header-avatar" aria-hidden="true">{{ authService.isLoggedIn() ? 'U' : '?' }}</span>
+          <span class="account-label">Tài khoản</span>
+          <span class="account-chevron" aria-hidden="true">⌄</span>
+        </button>
+        @if (accountMenuOpen) {
+          <div class="account-dropdown" role="menu">
+            @if (authService.isLoggedIn()) {
+              <a role="menuitem" routerLink="/account" (click)="closeAccountMenu()">Hồ sơ của tôi</a>
+              @if (authService.hasAnyRole(['CUSTOMER'])) {
+                <a role="menuitem" routerLink="/bookings" (click)="closeAccountMenu()">Vé của tôi</a>
+              }
+              <a role="menuitem" routerLink="/notifications" (click)="closeAccountMenu()">Thông báo</a>
+              @if (authService.hasAnyRole(['ADMIN'])) {
+                <a role="menuitem" routerLink="/admin/dashboard" (click)="closeAccountMenu()">Không gian quản trị</a>
+              }
+              @if (authService.hasAnyRole(['MAKER'])) {
+                <a role="menuitem" routerLink="/maker" (click)="closeAccountMenu()">Không gian Maker</a>
+              }
+              @if (authService.hasAnyRole(['CHECKER'])) {
+                <a role="menuitem" routerLink="/checker" (click)="closeAccountMenu()">Không gian Checker</a>
+              }
+              <button role="menuitem" type="button" (click)="logout()">Đăng xuất</button>
+            } @else {
+              <a role="menuitem" routerLink="/login" (click)="closeAccountMenu()">Đăng nhập</a>
+              <a role="menuitem" routerLink="/signup" (click)="closeAccountMenu()">Tạo tài khoản</a>
+            }
+          </div>
+        }
+      </div>
     </div>
   </div>
 </header>

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/public/events")
@@ -20,6 +21,15 @@ import java.util.UUID;
 public class PublicEventController {
 
     PublicEventService publicEventService;
+
+    @GetMapping
+    public ApiResponse<List<EventResponseDTO>> getPublicEvents() {
+        return ApiResponse.<List<EventResponseDTO>>builder()
+                .code(2008)
+                .message("Lấy danh sách event thành công")
+                .result(publicEventService.getPublicEvents())
+                .build();
+    }
 
     // Khách chưa đăng nhập và Customer xem event PUBLISHED, chưa bị xóa mềm.
     @GetMapping("/{eventId}")

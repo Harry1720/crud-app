@@ -4,11 +4,12 @@ import com.harrydev.ticket_management_backend.common.dto.ApiResponse;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 
 @RestControllerAdvice
@@ -35,7 +36,17 @@ public class GlobalExceptionHandler {
         if (errorCode == ErrorCode.DUPLICATE_DATA
                 || errorCode == ErrorCode.USERNAME_EXISTED
                 || errorCode == ErrorCode.EMAIL_EXISTED
-                || errorCode == ErrorCode.CATEGORY_NAME_EXISTED) {
+                || errorCode == ErrorCode.CATEGORY_NAME_EXISTED
+                || errorCode == ErrorCode.TICKET_NAME_EXISTED
+                || errorCode == ErrorCode.TICKET_OUT_OF_STOCK
+                || errorCode == ErrorCode.BOOKING_INVALID_STATUS
+                || errorCode == ErrorCode.BOOKING_EXPIRED
+                || errorCode == ErrorCode.BOOKING_CANNOT_CANCEL
+                || errorCode == ErrorCode.EVENT_NOT_AVAILABLE_FOR_BOOKING
+                || errorCode == ErrorCode.EVENT_REGISTRATION_CLOSED
+                || errorCode == ErrorCode.TICKET_NOT_ON_SALE
+                || errorCode == ErrorCode.WORKFLOW_TASK_NOT_FOUND
+                || errorCode == ErrorCode.SELF_APPROVAL_NOT_ALLOWED) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(apiResponse);
         }
 
@@ -51,10 +62,15 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse<Void>> handlingValidation(MethodArgumentNotValidException exception) {
-        String enumKey = exception.getFieldError().getDefaultMessage();
+        String enumKey = null;
+        if (exception.getFieldError() != null) {
+            enumKey = exception.getFieldError().getDefaultMessage();
+        } else if (exception.getGlobalError() != null) {
+            enumKey = exception.getGlobalError().getDefaultMessage();
+        }
         ErrorCode errorCode;
         try {
-            errorCode = ErrorCode.valueOf(enumKey);
+            errorCode = enumKey != null ? ErrorCode.valueOf(enumKey) : ErrorCode.INVALID_MESSAGE_KEY;
         } catch (IllegalArgumentException e) {
             errorCode = ErrorCode.INVALID_MESSAGE_KEY;
         }
@@ -62,6 +78,16 @@ public class GlobalExceptionHandler {
         ApiResponse<Void> apiResponse = ApiResponse.<Void>builder()
                 .code(errorCode.getCode())
                 .message(errorCode.getMessage())
+                .build();
+
+        return ResponseEntity.badRequest().body(apiResponse);
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    ResponseEntity<ApiResponse<Void>> handlingUnreadableRequest(Exception exception) {
+        ApiResponse<Void> apiResponse = ApiResponse.<Void>builder()
+                .code(ErrorCode.INVALID_REQUEST_BODY.getCode())
+                .message(ErrorCode.INVALID_REQUEST_BODY.getMessage())
                 .build();
 
         return ResponseEntity.badRequest().body(apiResponse);

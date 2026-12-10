@@ -8,22 +8,23 @@ import com.harrydev.ticket_management_backend.common.exception.ErrorCode;
 import com.harrydev.ticket_management_backend.event.dto.request.EventRequestDTO;
 import com.harrydev.ticket_management_backend.event.dto.response.EventResponseDTO;
 import com.harrydev.ticket_management_backend.event.entity.Event;
-import com.harrydev.ticket_management_backend.event.entity.EventApprovalAction;
-import com.harrydev.ticket_management_backend.event.entity.EventApprovalLog;
 import com.harrydev.ticket_management_backend.event.entity.EventStatus;
 import com.harrydev.ticket_management_backend.event.mapper.EventMapper;
-import com.harrydev.ticket_management_backend.event.repository.EventApprovalLogRepository;
 import com.harrydev.ticket_management_backend.event.repository.EventRepository;
+import com.harrydev.ticket_management_backend.event.workflow.EventApprovalWorkflowSupport;
 import com.harrydev.ticket_management_backend.user.entity.User;
 import com.harrydev.ticket_management_backend.user.repository.UserRepository;
+import com.harrydev.ticket_management_backend.ticket.repository.TicketRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.camunda.bpm.engine.RuntimeService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Xử lý các nghiệp vụ event thuộc quyền của Maker: tạo, quản lý, gửi duyệt và khôi phục. */
@@ -33,10 +34,11 @@ import java.util.UUID;
 public class MakerEventService {
 
     EventRepository eventRepository;
-    EventApprovalLogRepository eventApprovalLogRepository;
     EventMapper eventMapper;
     CategoryRepository categoryRepository;
     UserRepository userRepository;
+    TicketRepository ticketRepository;
+    RuntimeService runtimeService;
 
     /**
      * Tạo event mới ở trạng thái DRAFT.
@@ -89,9 +91,15 @@ public class MakerEventService {
     @Transactional
     public EventResponseDTO updateEvent(UUID id, EventRequestDTO request, String keycloakId) {
         User organizer = findOrganizer(keycloakId);
-        Event event = findActiveEvent(id);
+        Event event = eventRepository.findActiveByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
         ensureOwner(event, organizer);
         ensureStatus(event, EventStatus.DRAFT, EventStatus.REJECTED);
+        Integer requestedCapacity = request.getCapacity();
+        if (requestedCapacity != null
+                && ticketRepository.sumAllocatedCapacityByEventId(event.getId()) > requestedCapacity) {
+            throw new AppException(ErrorCode.EVENT_TICKET_CAPACITY_EXCEEDED);
+        }
         boolean wasRejected = event.getStatus() == EventStatus.REJECTED;
 
         eventMapper.applyRequestToEvent(request, event);
@@ -104,8 +112,8 @@ public class MakerEventService {
     }
 
     /**
-     * Gửi event DRAFT của chủ sở hữu sang trạng thái PENDING_APPROVAL.
-     * Đồng thời lưu approval log ghi nhận Maker, trạng thái trước/sau và hành động SUBMIT.
+     * Khởi chạy quy trình Camunda {@code event_approval_process} cho event DRAFT.
+     * Delegate sẽ chuyển trạng thái sang PENDING_APPROVAL, lưu processInstanceId và ghi log SUBMIT.
      */
     @Transactional
     public EventResponseDTO submitEvent(UUID id, String keycloakId) {
@@ -114,12 +122,14 @@ public class MakerEventService {
         ensureOwner(event, organizer);
         ensureStatus(event, EventStatus.DRAFT);
 
-        EventStatus previousStatus = event.getStatus();
-        event.setStatus(EventStatus.PENDING_APPROVAL);
-        Event savedEvent = eventRepository.save(event);
-        saveApprovalLog(savedEvent, EventApprovalAction.SUBMIT, organizer,
-                previousStatus, EventStatus.PENDING_APPROVAL, null);
-        return eventMapper.toEventResponse(savedEvent);
+        runtimeService.startProcessInstanceByKey(
+                EventApprovalWorkflowSupport.PROCESS_KEY,
+                event.getId().toString(),
+                Map.of(
+                        "eventId", event.getId().toString(),
+                        "organizerId", organizer.getId().toString()));
+
+        return eventMapper.toEventResponse(findActiveEvent(id));
     }
 
     /**
@@ -187,23 +197,5 @@ public class MakerEventService {
         if (!List.of(allowedStatuses).contains(event.getStatus())) {
             throw new AppException(ErrorCode.EVENT_NOT_EDITABLE);
         }
-    }
-
-    /** Tạo log chuyển trạng thái event để lưu ai thao tác, hành động, trạng thái trước/sau và ghi chú. */
-    private void saveApprovalLog(
-            Event event,
-            EventApprovalAction action,
-            User actor,
-            EventStatus fromStatus,
-            EventStatus toStatus,
-            String comment) {
-        EventApprovalLog log = new EventApprovalLog();
-        log.setEvent(event);
-        log.setAction(action);
-        log.setActionBy(actor);
-        log.setFromStatus(fromStatus);
-        log.setToStatus(toStatus);
-        log.setComment(comment);
-        eventApprovalLogRepository.save(log);
     }
 }

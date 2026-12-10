@@ -15,7 +15,7 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 
 public class UserResponse {
-    // UUID id;
+    UUID id;
     String keycloakId;
     String username;
     OffsetDateTime createdAt;
@@ -29,4 +29,5 @@ public class UserResponse {
     String avatarUrl;
     String avatarPublicId;
     UserStatus status;
+    String role;
 }

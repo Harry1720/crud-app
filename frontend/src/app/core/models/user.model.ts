@@ -1,3 +1,6 @@
+export type UserRole = 'CUSTOMER' | 'MAKER' | 'CHECKER';
+export type StaffRole = Exclude<UserRole, 'CUSTOMER'>;
+
 export interface User {
   id?: string;
   keycloakId?: string;
@@ -10,7 +13,7 @@ export interface User {
   dateOfBirth?: string;
   gender?: string;
   status?: string;
-  role?: 'ADMIN' | 'MAKER' | 'CHECKER' | 'CUSTOMER' | string;
+  role?: UserRole | 'ADMIN' | 'UNKNOWN';
   createdAt?: string;
   updatedAt?: string;
   avatarUrl?: string;
@@ -50,7 +53,7 @@ export interface CreateStaffUserRequest extends CreateUserRequest {
   firstName: string;
   lastName?: string;
   phoneNumber: string;
-  role: 'MAKER' | 'CHECKER';
+  role: StaffRole;
 }
 
 export interface UpdateUserRequest {
@@ -61,4 +64,12 @@ export interface UpdateUserRequest {
   phoneNumber?: string;
   dateOfBirth?: string;
   gender?: string;
+}
+
+export interface UpdateCurrentUserProfileRequest {
+  firstName: string;
+  lastName: string;
+  phoneNumber: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
 }

@@ -1,5 +1,7 @@
 <main class="customer-page">
-      @let booking = currentBooking();
+      @if (loading()) { <section class="wrap booking-detail-page"><p role="status">Đang tải vé…</p></section> }
+      @else if (error()) { <section class="wrap booking-detail-page"><p role="alert">{{ error() }}</p><a routerLink="/bookings">Quay lại vé của tôi</a></section> }
+      @else if (currentBooking(); as booking) {
       <section class="wrap booking-detail-page">
         <div class="breadcrumb">
           <a routerLink="/bookings">Vé của tôi</a><span>/</span><b>Chi tiết vé</b>
@@ -67,4 +69,5 @@
           </button>
         </div>
       </section>
+      } @else { <section class="wrap booking-detail-page"><p>Không tìm thấy vé này trong tài khoản của bạn.</p><a routerLink="/bookings">Quay lại vé của tôi</a></section> }
 </main>

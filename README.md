@@ -1,5 +1,8 @@
 # Event Management & Booking System
 
+Hướng dẫn cấu hình OIDC/Keycloak bằng tiếng Việt: [docs/cau-hinh-keycloak-oidc.mdx](docs/cau-hinh-keycloak-oidc.mdx).
+Các biến môi trường local mẫu: [.env.example](.env.example). Spring Boot không tự nạp `.env`; hãy khai báo biến trong cấu hình chạy của IDE hoặc môi trường shell.
+
 **Bản tóm tắt để triển khai (v2.1, rút gọn)**
 _Cập nhật 16/10/2026. Role do Keycloak quản lý, không lưu trong DB._
 

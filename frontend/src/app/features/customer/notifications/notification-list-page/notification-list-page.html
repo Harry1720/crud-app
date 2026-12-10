@@ -1,7 +1,7 @@
 <main class="customer-page">
       <section class="account-shell notification-page">
         <div class="wrap account-layout">
-          <app-customer-account-navigation activePage="notifications" [fullName]="profile().fullName" />
+          <app-customer-account-navigation activePage="notifications" [fullName]="profile().fullName || 'Người dùng'" [avatarUrl]="profile().avatarUrl" />
           <div class="account-content">
             <div class="account-title">
               <div>

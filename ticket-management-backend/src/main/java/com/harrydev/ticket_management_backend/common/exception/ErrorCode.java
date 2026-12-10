@@ -23,6 +23,9 @@ public enum ErrorCode {
     DUPLICATE_DATA(1008, "Username hoặc email đã được sử dụng"),
 
     INVALID_STAFF_ROLE(1010, "Role nhân viên chỉ được là MAKER hoặc CHECKER"),
+    ROLE_CHANGE_NOT_ALLOWED(1014, "Không thể thay đổi role này"),
+    KEYCLOAK_USER_NOT_FOUND(1015, "Không tìm thấy user Keycloak liên kết hoặc service account không có quyền xem user; kiểm tra realm, keycloakId và quyền view."),
+    OIDC_EMAIL_REQUIRED(1016, "Identity Provider phải cung cấp email đã xác minh để tạo hồ sơ ứng dụng."),
 
     EMPTY_IMAGE(1011, "Vui lòng chọn ảnh để upload"),
     OVER_SIZE_IMAGE(1012, "Ảnh không được lớn hơn 5 MB"),
@@ -46,7 +49,32 @@ public enum ErrorCode {
     INVALID_TICKET_INVENTORY(1114, "Số vé đã bán và đang giữ không được vượt quá tổng số lượng"),
     INVALID_TICKET_MAX_PER_BOOKING(1115, "Số vé tối đa mỗi đơn phải lớn hơn 0 và không vượt tổng số vé"),
     INVALID_TICKET_SALE_DATES(1116, "Thời gian kết thúc mở bán phải sau thời gian bắt đầu"),
-    INVALID_TICKET_STATUS(1117, "Trạng thái hạng vé không hợp lệ");
+    INVALID_TICKET_STATUS(1117, "Trạng thái hạng vé không hợp lệ"),
+
+    BOOKING_NOT_FOUND(1200, "Không tìm thấy đơn đặt vé"),
+    INVALID_BOOKING_EVENT(1201, "Event không được để trống"),
+    INVALID_BOOKING_ITEMS(1202, "Danh sách vé đặt không được để trống"),
+    INVALID_BOOKING_TICKET_ID(1203, "Hạng vé không được để trống"),
+    INVALID_BOOKING_QUANTITY(1204, "Số lượng vé đặt phải lớn hơn 0"),
+    DUPLICATE_BOOKING_TICKET(1205, "Không được trùng hạng vé trong cùng một đơn đặt vé"),
+    EVENT_NOT_AVAILABLE_FOR_BOOKING(1206, "Event hiện không mở đặt vé"),
+    EVENT_REGISTRATION_CLOSED(1207, "Event chưa mở hoặc đã hết thời gian đăng ký"),
+    TICKET_NOT_IN_EVENT(1208, "Hạng vé không thuộc event đã chọn"),
+    TICKET_NOT_ON_SALE(1209, "Hạng vé chưa mở bán hoặc đã hết thời gian mở bán"),
+    EXCEED_MAX_PER_BOOKING(1210, "Số lượng vé vượt quá giới hạn cho phép mỗi đơn"),
+    TICKET_OUT_OF_STOCK(1211, "Số lượng vé còn lại không đủ"),
+    BOOKING_INVALID_STATUS(1212, "Trạng thái đơn đặt vé không hợp lệ cho thao tác này"),
+    BOOKING_EXPIRED(1213, "Đơn đặt vé đã hết hạn thanh toán"),
+    BOOKING_CANNOT_CANCEL(1214, "Chỉ có thể hủy đơn đặt vé đang ở trạng thái chờ thanh toán"),
+    INVALID_PAYMENT_METHOD(1215, "Phương thức thanh toán không hợp lệ"),
+    INVALID_CANCEL_REASON(1216, "Lý do hủy tối đa 500 ký tự"),
+    BOOKING_USER_INACTIVE(1217, "Tài khoản người dùng đang bị khóa, không thể đặt vé"),
+    INVALID_REQUEST_BODY(1218, "Dữ liệu yêu cầu không hợp lệ"),
+    EVENT_TICKET_CAPACITY_EXCEEDED(1219, "Tổng số lượng hạng vé vượt quá sức chứa của sự kiện"),
+    INVALID_EVENT_CAPACITY(1120, "Sức chứa sự kiện phải lớn hơn 0"),
+
+    WORKFLOW_TASK_NOT_FOUND(1300, "Không tìm thấy tác vụ duyệt đang chờ xử lý cho event này"),
+    SELF_APPROVAL_NOT_ALLOWED(1301, "Người tạo event không được phép tự duyệt hoặc từ chối event của chính mình");
 
     private int code;
     private String message;

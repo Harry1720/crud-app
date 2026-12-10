@@ -1,7 +1,7 @@
 <main class="customer-page">
       <section class="account-shell">
         <div class="wrap account-layout">
-          <app-customer-account-navigation activePage="bookings" [fullName]="profile().fullName" />
+          <app-customer-account-navigation activePage="bookings" [fullName]="profile().fullName || 'Người dùng'" [avatarUrl]="profile().avatarUrl" />
           <div class="account-content">
             <div class="account-title">
               <div>
@@ -11,10 +11,12 @@
               </div>
             </div>
             <div class="booking-tabs">
-              <button class="active" type="button">Tất cả <span>3</span></button
-              ><button type="button">Sắp diễn ra <span>1</span></button
-              ><button type="button">Đã hoàn thành <span>1</span></button>
+              <button class="active" type="button">Tất cả <span>{{ bookings().length }}</span></button
+              ><button type="button">Sắp diễn ra <span>{{ upcomingCount() }}</span></button
+              ><button type="button">Đã hoàn thành <span>{{ completedCount() }}</span></button>
             </div>
+            @if (loading()) { <p role="status">Đang tải vé…</p> }
+            @else if (error()) { <p role="alert">{{ error() }}</p> }
             <div class="booking-list">
               @for (booking of bookings(); track booking.id) {
                 <article class="booking-card">

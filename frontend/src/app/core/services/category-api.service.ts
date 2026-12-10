@@ -1,25 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse } from '../models';
-
-export type CategoryStatus = 'ACTIVE' | 'INACTIVE';
-
-export interface Category {
-  id: number;
-  name: string;
-  description: string | null;
-  bannerImageUrl: string | null;
-  status: CategoryStatus;
-  deletedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CategoryRequest {
-  name: string;
-  description: string;
-}
+import { ApiResponse, Category, CategoryRequest } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class CategoryApiService {
@@ -28,6 +10,10 @@ export class CategoryApiService {
 
   getCategories(): Observable<Category[]> {
     return this.http.get<Category[]>(`${this.apiUrl}/manage`);
+  }
+
+  getActiveCategories(): Observable<Category[]> {
+    return this.http.get<Category[]>(this.apiUrl);
   }
 
   createCategory(request: CategoryRequest, file?: File): Observable<ApiResponse<Category>> {
@@ -43,11 +29,15 @@ export class CategoryApiService {
   }
 
   deactivateCategory(id: number): Observable<ApiResponse<Category>> {
-    return this.http.patch<ApiResponse<Category>>(`${this.apiUrl}/${id}/status`, { status: 'INACTIVE' });
+    return this.http.patch<ApiResponse<Category>>(`${this.apiUrl}/${id}/status`, {
+      status: 'INACTIVE',
+    });
   }
 
   activateCategory(id: number): Observable<ApiResponse<Category>> {
-    return this.http.patch<ApiResponse<Category>>(`${this.apiUrl}/${id}/status`, { status: 'ACTIVE' });
+    return this.http.patch<ApiResponse<Category>>(`${this.apiUrl}/${id}/status`, {
+      status: 'ACTIVE',
+    });
   }
 
   softDeleteCategory(id: number): Observable<ApiResponse<Category>> {

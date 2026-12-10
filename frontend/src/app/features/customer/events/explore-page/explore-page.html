@@ -32,7 +32,7 @@
             </div>
             <div class="hero-photo-tag">
               <span>GỢI Ý CUỐI TUẦN</span><strong>Đêm nay,<br />mình đi đâu?</strong
-              ><a routerLink="/events/1">Xem sự kiện <b>↗</b></a>
+              ><a routerLink="/explore">Xem sự kiện <b>↗</b></a>
             </div>
             <div class="hero-note">
               <span class="note-icon">✳</span
@@ -50,18 +50,35 @@
           </div>
           <a routerLink="/categories" class="text-link">Tất cả danh mục <span>↗</span></a>
         </div>
-        <div class="category-chips">
-          @for (category of categories; track category.name) {
-            <button
-              [class]="'category-chip ' + category.tone"
-              type="button"
-              (click)="categoryFilter.set(category.name)"
-            >
-              <span>{{ category.icon }}</span
-              >{{ category.name }}<small>{{ category.count }}</small>
-            </button>
-          }
-        </div>
+        @if (categoriesLoading()) {
+          <p class="category-load-state" role="status">Đang tải danh mục…</p>
+        } @else if (categoriesError()) {
+          <div class="category-load-state" role="alert">
+            <span>{{ categoriesError() }}</span>
+            <button type="button" (click)="retryCategories()">Thử lại</button>
+          </div>
+        } @else if (categories().length) {
+          <div class="explore-category-grid">
+            @for (category of categories(); track category.id; let index = $index) {
+              <a
+                [class]="'explore-category-card ' + categoryTone(index)"
+                routerLink="/explore"
+                [queryParams]="{ category: category.name }"
+                [attr.aria-label]="'Khám phá danh mục ' + category.name"
+              >
+                @if (category.bannerImageUrl) {
+                  <img [src]="category.bannerImageUrl" [alt]="''" loading="lazy" />
+                }
+                <span class="category-card-shade" aria-hidden="true"></span>
+                <span class="category-card-index">{{ categoryNumber(index) }}</span>
+                <span class="category-card-title">{{ category.name }}</span>
+                <span class="category-card-arrow" aria-hidden="true">↗</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="category-load-state">Chưa có danh mục đang hoạt động.</p>
+        }
       </section>
 
       <section class="wrap customer-section results-section" id="event-results">
@@ -88,8 +105,8 @@
               (change)="categoryFilter.set($any($event.target).value)"
             >
               <option>Tất cả</option>
-              @for (category of categories; track category.name) {
-                <option>{{ category.name }}</option>
+              @for (category of categoryFilterOptions().slice(1); track category) {
+                <option>{{ category }}</option>
               }
             </select></label
           >
@@ -136,7 +153,7 @@
                   </h3>
                   <p class="event-place"><span>⌖</span>{{ event.venue }} · {{ event.city }}</p>
                   <div class="event-card-foot">
-                    <strong>{{ formatPrice(event.price) }}<small> / vé</small></strong
+                    <strong>{{ event.price === null ? 'Chưa mở bán' : formatPrice(event.price) }}<small> / vé</small></strong
                     ><a [routerLink]="['/events', event.id]">Chi tiết <span>↗</span></a>
                   </div>
                 </div>

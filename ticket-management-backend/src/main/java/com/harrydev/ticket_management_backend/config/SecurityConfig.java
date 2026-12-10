@@ -31,19 +31,26 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable()) // Tắt CSRF vì đây là REST API
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
-                        // Chỉ endpoint đăng ký công khai; GET /api/users vẫn cần đăng nhập.
-                        .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/public/events/**").permitAll()
+                        .requestMatchers("/camunda/**", "/api/engine/engine/**").permitAll()
+                        // Đăng ký tài khoản do Keycloak xử lý; mọi API quản lý user đều cần ADMIN.
+                        .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
+                        .requestMatchers("/api/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/public/events", "/api/public/events/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/checker/**").hasRole("CHECKER")
-                        .requestMatchers("/api/events/**").hasRole("MAKER")
-                        .requestMatchers("/api/ticket/manage/**").hasAnyRole("MAKER", "ADMIN")
+                        // Maker chỉ được tạo event nháp và gửi event của mình sang workflow.
+                        // Sửa/xóa/khôi phục và các API nội bộ khác vẫn bị khóa tạm thời.
+                        .requestMatchers(HttpMethod.POST, "/api/events").hasRole("MAKER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/events/*/submit").hasRole("MAKER")
+                        .requestMatchers("/api/checker/**", "/api/events/**").denyAll()
+                        .requestMatchers("/api/ticket/manage/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/ticket/*/ticket", "/api/ticket/*").permitAll()
-                        .requestMatchers("/api/ticket/**").hasAnyRole("MAKER", "ADMIN")
+                        .requestMatchers("/api/ticket/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/categories/manage").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/categories/review").hasRole("CHECKER")
+                        .requestMatchers(HttpMethod.GET, "/api/categories/review").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
                         .requestMatchers("/api/categories/**").hasRole("ADMIN")
+                        .requestMatchers("/api/bookings/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 // Kích hoạt OAuth2 Resource Server dùng JWT
                 .oauth2ResourceServer(oauth2 -> oauth2

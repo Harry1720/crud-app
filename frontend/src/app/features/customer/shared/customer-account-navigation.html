@@ -1,13 +1,17 @@
 <aside class="account-sidebar">
   <div class="account-person">
-    <div class="profile-avatar">MA</div>
-    <b>{{ fullName }}</b>
+    @if (avatarUrl()) {
+      <img class="profile-avatar" [src]="avatarUrl()" alt="Ảnh đại diện" />
+    } @else {
+      <div class="profile-avatar">{{ initials || 'U' }}</div>
+    }
+    <b>{{ fullName() }}</b>
     <small>Thành viên Eventra</small>
   </div>
   <nav>
-    <a routerLink="/account" [class.active]="activePage === 'account'">◉ <span>Thông tin cá nhân</span><b>›</b></a>
-    <a routerLink="/bookings" [class.active]="activePage === 'bookings'">▣ <span>Vé của tôi</span><b>›</b></a>
-    <a routerLink="/account/edit" [class.active]="activePage === 'profile-edit'">✎ <span>Chỉnh sửa hồ sơ</span><b>›</b></a>
-    <a routerLink="/notifications" [class.active]="activePage === 'notifications'">♧ <span>Thông báo</span><b>›</b></a>
+    <a routerLink="/account" [class.active]="activePage() === 'account'">◉ <span>Thông tin cá nhân</span><b>›</b></a>
+    <a routerLink="/bookings" [class.active]="activePage() === 'bookings'">▣ <span>Vé của tôi</span><b>›</b></a>
+    <a routerLink="/account/edit" [class.active]="activePage() === 'profile-edit'">✎ <span>Chỉnh sửa hồ sơ</span><b>›</b></a>
+    <a routerLink="/notifications" [class.active]="activePage() === 'notifications'">♧ <span>Thông báo</span><b>›</b></a>
   </nav>
 </aside>

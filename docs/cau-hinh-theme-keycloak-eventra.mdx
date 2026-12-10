@@ -1,0 +1,46 @@
+---
+title: Cài và bật theme Eventra trong Keycloak
+description: Cách mount theme Eventra vào container, khởi động lại Keycloak và chọn theme cho realm.
+---
+
+# Cài và bật theme Eventra trong Keycloak
+
+Theme nằm trong `keycloak/themes/eventra/login`. Docker Compose mount thư mục `keycloak/themes` vào `/opt/keycloak/themes`; cần khởi động lại container Keycloak sau khi thêm theme để Keycloak nhận diện theme mới.
+
+## Khởi động lại Keycloak
+
+Mở terminal ở thư mục chứa `docker-compose.yml`, sau đó chạy:
+
+```bash
+docker compose up -d --force-recreate camunda keycloak
+```
+
+Compose ánh xạ Keycloak ra cổng `8081` và Camunda ra `8082` để hai service không tranh cùng một cổng trên máy host.
+
+Kiểm tra file theme đã được mount vào container:
+
+```bash
+docker compose exec keycloak ls -la /opt/keycloak/themes/eventra/login
+docker compose exec keycloak ls -la /opt/keycloak/themes/eventra/login/resources/css
+```
+
+Kết quả cần có `theme.properties` và `eventra.css`. Nếu lệnh `exec` báo không tìm thấy file, hãy kiểm tra terminal đang ở đúng thư mục dự án và volume trong `docker-compose.yml` là `./keycloak/themes:/opt/keycloak/themes:ro`.
+
+## Chọn Eventra cho realm
+
+1. Mở Keycloak Admin Console và chọn đúng realm ứng dụng, hiện là `ticket_management_realm`.
+2. Mở **Realm settings → Themes**.
+3. Ở **Login theme**, chọn **eventra** rồi bấm **Save**.
+4. Mở lại màn hình đăng nhập ứng dụng. Có thể tải lại cứng trình duyệt để bỏ cache CSS.
+
+Mount theme chỉ làm theme xuất hiện trong danh sách; nó không tự đổi lựa chọn của realm. Mỗi realm có thể chọn login theme riêng.
+
+## Nếu `eventra` vẫn chưa xuất hiện
+
+- Xem log khởi động: `docker compose logs --tail=200 keycloak`.
+- Xác nhận cấu trúc thư mục đúng là `keycloak/themes/eventra/login/theme.properties`.
+- Xác nhận `theme.properties` khai báo `parent=keycloak` và `styles=css/eventra.css`.
+- Xác nhận container đã được tạo lại sau khi thêm thư mục theme.
+- Đảm bảo Admin Console đang mở đúng realm; theme phải được chọn trong Realm settings của realm ứng dụng.
+
+Repo lưu file theme và volume mount nhưng không lưu lựa chọn realm trong Admin Console, nên bước chọn `eventra` cần thực hiện trong Keycloak.

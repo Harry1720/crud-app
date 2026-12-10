@@ -1,0 +1,337 @@
+<main class="user-admin-page">
+  <header class="user-page-heading">
+    <div>
+      <span class="user-kicker">QUẢN LÝ TÀI KHOẢN</span>
+      <h1>Người dùng</h1>
+      <p>Quản lý hồ sơ, phân quyền và trạng thái tài khoản.</p>
+    </div>
+    <button class="user-primary" type="button" (click)="openStaffModal()">
+      <span>＋</span> Tạo Maker / Checker
+    </button>
+  </header>
+
+  <section class="user-stat-row">
+    <article>
+      <span class="user-stat-icon all">♙</span>
+      <span>
+        <small>Tổng người dùng</small><b>{{ users().length }}</b></span
+      >
+      <i>+</i>
+    </article>
+    <article>
+      <span class="user-stat-icon active">✓</span>
+      <span>
+        <small>Đang hoạt động</small><b>{{ activeCount() }}</b></span
+      >
+    </article>
+    <article>
+      <span class="user-stat-icon staff">✳</span>
+      <span>
+        <small>Maker & Checker</small><b>{{ staffCount() }}</b></span
+      >
+    </article>
+  </section>
+  <p class="user-data-note">
+    Chọn <b>Chỉnh sửa hồ sơ</b> để cập nhật thông tin và role. Role được quản lý bởi Keycloak.
+  </p>
+
+  @if (loadingUsers()) {
+    <section class="user-state-card">
+      <span class="loader-dot"></span>Đang tải danh sách người dùng...
+    </section>
+  } @else if (usersLoadError()) {
+    <section class="user-state-card user-error">
+      <!-- <b>Chưa tải được danh sách</b> -->
+      <b>{{ usersLoadError() }}</b>
+      <button class="user-secondary" type="button" (click)="loadUsers()">Thử tải lại</button>
+    </section>
+  } @else {
+    <section class="user-table-panel">
+      <div class="user-toolbar">
+        <label class="user-search"
+          ><span>⌕</span
+          ><input
+            type="search"
+            placeholder="Tìm tên, username, email, SĐT..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)" /></label
+        ><select
+          aria-label="Lọc theo role"
+          [ngModel]="roleFilter()"
+          (ngModelChange)="roleFilter.set($event)"
+        >
+          <option value="ALL">Tất cả role</option>
+          <option value="ADMIN" disabled>Admin</option>
+          <option value="MAKER">Maker</option>
+          <option value="CHECKER">Checker</option>
+          <option value="CUSTOMER">Customer</option></select
+        ><select
+          aria-label="Lọc theo trạng thái"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event)"
+        >
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="ACTIVE">Đang hoạt động</option>
+          <option value="INACTIVE">Đã khóa</option></select
+        ><button class="filter-toggle" type="button" (click)="clearFilters()">Xóa lọc</button>
+      </div>
+      <div class="user-date-filters">
+        <label
+          >Tạo từ
+          <input type="date" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" /></label
+        ><label
+          >Đến ngày
+          <input type="date" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" /></label
+        ><span
+          >Hiển thị <b>{{ filteredUsers().length }}</b> / {{ users().length }} tài khoản</span
+        >
+      </div>
+      <div class="user-table-wrap">
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th>NGƯỜI DÙNG</th>
+              <th>LIÊN HỆ</th>
+              <th>ROLE</th>
+              <th>NGÀY TẠO</th>
+              <th>TRẠNG THÁI</th>
+              <th>THAO TÁC</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of filteredUsers(); track user.id) {
+              <tr>
+                <td>
+                  <div class="user-identity">
+                    <span class="user-monogram">{{ userInitials(user) }}</span
+                    ><span
+                      ><b>{{ userName(user) }}</b
+                      ><small>{{ user.username }}</small></span
+                    >
+                  </div>
+                </td>
+                <td>
+                  <span class="user-contact">{{ user.email || 'Chưa có email' }}</span
+                  ><small class="user-phone">{{
+                    user.phoneNumber || 'Chưa có số điện thoại'
+                  }}</small>
+                </td>
+                <td>
+                  <span class="user-role-badge">{{ user.role || 'CUSTOMER' }}</span>
+                </td>
+                <td>{{ user.createdAt ? (user.createdAt | date: 'dd/MM/yyyy') : '—' }}</td>
+                <td>
+                  <span [class]="'user-status ' + (user.status || 'ACTIVE').toLowerCase()"
+                    ><i></i>{{ user.status === 'INACTIVE' ? 'Đã khóa' : 'Hoạt động' }}</span
+                  >
+                </td>
+                <td>
+                  <div class="user-actions">
+                    <button type="button" title="Xem chi tiết" (click)="openUserDetails(user)">
+                      ↗</button
+                    ><button type="button" title="Sửa hồ sơ" (click)="editUser(user)">✎</button>
+                    @if (user.role !== 'ADMIN') {
+                      <button
+                        [class.unlock]="user.status === 'INACTIVE'"
+                        type="button"
+                        [title]="
+                          user.status === 'INACTIVE' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'
+                        "
+                        (click)="toggleStatus(user)"
+                      >
+                        {{ user.status === 'INACTIVE' ? '✓' : '⊘' }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="user-empty" colspan="6">
+                  Không tìm thấy tài khoản phù hợp.
+                  <button type="button" (click)="clearFilters()">Xóa bộ lọc</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="user-table-footer">
+        <span>Thông tin danh sách được tải từ backend.</span
+        ><button type="button" (click)="loadUsers()">↻ Làm mới danh sách</button>
+      </footer>
+    </section>
+  }
+
+  @if (userModalMode()) {
+    <div class="user-modal-backdrop" (click)="closeUserModal()">
+      <section
+        class="user-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="user-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <button class="user-modal-close" type="button" aria-label="Đóng" (click)="closeUserModal()">
+          ×
+        </button>
+
+        @if (userModalMode() === 'view' && selectedUser()) {
+          <span class="user-modal-icon">♙</span>
+          <span class="user-kicker">HỒ SƠ NGƯỜI DÙNG</span>
+          <h2 id="user-modal-title">{{ userName(selectedUser()!) }}</h2>
+          <p>Thông tin tài khoản và hồ sơ hiện tại.</p>
+
+          @if (loadingUserDetails()) {
+            <div class="user-detail-loading">
+              <span class="loader-dot"></span>Đang tải chi tiết...
+            </div>
+          }
+          @if (userDetailError()) {
+            <p class="user-alert" role="alert">{{ userDetailError() }}</p>
+          }
+
+          <div class="user-detail-grid">
+            <div>
+              <small>Username</small><b>{{ selectedUser()!.username }}</b>
+            </div>
+            <div>
+              <small>Role</small><b>{{ selectedUser()!.role || 'CUSTOMER' }}</b>
+            </div>
+            <div>
+              <small>Email</small><b>{{ selectedUser()!.email || '—' }}</b>
+            </div>
+            <div>
+              <small>Số điện thoại</small><b>{{ selectedUser()!.phoneNumber || '—' }}</b>
+            </div>
+            <div>
+              <small>Ngày sinh</small><b>{{ selectedUser()!.dateOfBirth || '—' }}</b>
+            </div>
+            <div>
+              <small>Giới tính</small><b>{{ selectedUser()!.gender || '—' }}</b>
+            </div>
+            <div>
+              <small>Trạng thái</small>
+              <b>{{ selectedUser()!.status === 'INACTIVE' ? 'Đã khóa' : 'Hoạt động' }}</b>
+            </div>
+            <div>
+              <small>Ngày tạo</small>
+              <b>{{
+                selectedUser()!.createdAt
+                  ? (selectedUser()!.createdAt | date: 'dd/MM/yyyy HH:mm')
+                  : '—'
+              }}</b>
+            </div>
+          </div>
+
+          <div class="user-modal-actions">
+            <button class="user-secondary" type="button" (click)="closeUserModal()">Đóng</button>
+            <button
+              class="user-primary"
+              type="button"
+              (click)="editSelectedUser()"
+              [disabled]="loadingUserDetails()"
+            >
+              Chỉnh sửa hồ sơ
+            </button>
+          </div>
+        } @else if (userModalMode() === 'edit' && selectedUser()) {
+          <span class="user-modal-icon">✎</span>
+          <span class="user-kicker">CẬP NHẬT HỒ SƠ</span>
+          <h2 id="user-modal-title">Chỉnh sửa người dùng</h2>
+          <p>Username không thể chỉnh sửa tại đây.</p>
+          @if (updateError()) {
+            <p class="user-alert" role="alert">{{ updateError() }}</p>
+          }
+          <app-user-form
+            [user]="selectedUser()"
+            [saving]="updatingUser()"
+            (userUpdated)="updateUser($event)"
+          ></app-user-form>
+          <div class="user-modal-actions">
+            <button class="user-secondary" type="button" (click)="userModalMode.set('view')">
+              Hủy
+            </button>
+          </div>
+        } @else if (userModalMode() === 'createStaff') {
+          <span class="user-modal-icon">✳</span>
+          <span class="user-kicker">TÀI KHOẢN NHÂN VIÊN</span>
+          <h2 id="user-modal-title">Tạo Maker / Checker</h2>
+          <p>Tài khoản được tạo trong Keycloak và hồ sơ ứng dụng.</p>
+          <form (ngSubmit)="createStaff()">
+            <div class="staff-form-grid">
+              <label
+                >Username<input
+                  name="username"
+                  [ngModel]="staffDraft().username"
+                  (ngModelChange)="updateStaffText('username', $event)"
+                  required
+              /></label>
+              <label
+                >Mật khẩu<input
+                  name="password"
+                  type="password"
+                  [ngModel]="staffDraft().password"
+                  (ngModelChange)="updateStaffText('password', $event)"
+                  minlength="8"
+                  required
+              /></label>
+              <label
+                >Họ<input
+                  name="firstName"
+                  [ngModel]="staffDraft().firstName"
+                  (ngModelChange)="updateStaffText('firstName', $event)"
+                  required
+              /></label>
+              <label
+                >Tên<input
+                  name="lastName"
+                  [ngModel]="staffDraft().lastName"
+                  (ngModelChange)="updateStaffText('lastName', $event)"
+              /></label>
+              <label
+                >Email<input
+                  name="email"
+                  type="email"
+                  [ngModel]="staffDraft().email"
+                  (ngModelChange)="updateStaffText('email', $event)"
+                  required
+              /></label>
+              <label
+                >Số điện thoại<input
+                  name="phoneNumber"
+                  type="tel"
+                  [ngModel]="staffDraft().phoneNumber"
+                  (ngModelChange)="updateStaffText('phoneNumber', $event)"
+                  placeholder="0901234567"
+                  required
+              /></label>
+              <label class="staff-role-field"
+                >Role<select
+                  name="role"
+                  [ngModel]="staffDraft().role"
+                  (ngModelChange)="updateStaffRole($event)"
+                >
+                  <option value="MAKER">Maker — tạo và quản lý sự kiện</option>
+                  <option value="CHECKER">Checker — kiểm tra sự kiện</option>
+                </select></label
+              >
+            </div>
+            @if (staffError()) {
+              <p class="user-alert" role="alert">{{ staffError() }}</p>
+            }
+            <div class="user-modal-actions">
+              <button class="user-secondary" type="button" (click)="closeUserModal()">Hủy</button>
+              <button class="user-primary" type="submit" [disabled]="creatingStaff()">
+                {{ creatingStaff() ? 'Đang tạo...' : 'Tạo tài khoản' }} <span>↗</span>
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+    </div>
+  }
+  @if (toast()) {
+    <div class="user-toast">✓ {{ toast() }}</div>
+  }
+</main>

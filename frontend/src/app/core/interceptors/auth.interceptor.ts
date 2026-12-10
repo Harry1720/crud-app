@@ -16,10 +16,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) =>
     // Login và đăng ký là endpoint public. Không gửi access token cũ/hết hạn kèm request,
     // vì Resource Server có thể từ chối token trước khi request tới controller.
     const requestPath = req.url.split('?')[0];
-    const isPublicLogin = requestPath.endsWith('/auth/login');
     const isPublicSignup = req.method === 'POST' && requestPath.endsWith('/api/users');
 
-    if (isPublicLogin || isPublicSignup) {
+    if (isPublicSignup) {
         return next(req);
     }
 

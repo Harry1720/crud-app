@@ -8,9 +8,9 @@
 }
 .admin-sidebar {
   position: sticky;
-  top: 76px;
+  top: 0;
   display: flex;
-  height: calc(100vh - 76px);
+  height: 100vh;
   min-height: 700px;
   flex-direction: column;
   padding: 24px 14px 14px;
@@ -126,9 +126,17 @@
   font-size: 7px;
   letter-spacing: 0.6px;
 }
-.admin-sidebar-bottom a {
+.admin-sidebar-bottom .return-customer {
   margin-left: auto;
-  color: #858492;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e7e4f5;
+  border-radius: 9px;
+  color: #5949ab;
+  font-size: 11px;
+  font-weight: 700;
   text-decoration: none;
 }
 .admin-main {

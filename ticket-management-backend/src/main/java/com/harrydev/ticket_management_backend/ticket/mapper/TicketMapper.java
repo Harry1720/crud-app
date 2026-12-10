@@ -17,5 +17,7 @@ public interface TicketMapper {
     TicketResponseDTO toTicket(Ticket ticket);
 
     @Mapping(target = "event", ignore = true)
+    @Mapping(target = "quantitySold", ignore = true)
+    @Mapping(target = "quantityHeld", ignore = true)
     void applyRequestToTicket(TicketRequestDTO request, @MappingTarget Ticket ticket);
 }

@@ -1,4 +1,8 @@
 <main class="customer-page">
+      @if (loading()) { <section class="wrap checkout-page"><p role="status">Đang tải thông tin đặt vé…</p></section> }
+      @else if (error() && !currentEvent().id) { <section class="wrap checkout-page"><p role="alert">{{ error() }}</p><a routerLink="/explore">Quay lại khám phá</a></section> }
+      @else {
+      @if (error()) { <p class="wrap" role="alert">{{ error() }}</p> }
       @if (!bookingComplete()) {
         <section class="wrap checkout-page">
           <div class="breadcrumb">
@@ -113,7 +117,7 @@
             <div class="success-icon">✓</div>
             <span class="eyebrow">ĐẶT VÉ THÀNH CÔNG</span>
             <h1>Cuộc hẹn đã <em>sẵn sàng!</em></h1>
-            <p>Thông tin vé demo của bạn đã được ghi nhận trên giao diện này.</p>
+            <p>Đơn đặt vé đã được tạo và giữ chỗ thành công.</p>
             <div class="success-ticket">
               <img [src]="currentEvent().image" [alt]="currentEvent().title" />
               <div>
@@ -127,10 +131,8 @@
               <a class="primary-button" routerLink="/bookings">Xem vé của tôi <span>↗</span></a
               ><a class="secondary-button" routerLink="/explore">Khám phá thêm</a>
             </div>
-            <small class="demo-caption"
-              >Đây là xác nhận giao diện mẫu; chưa phát sinh giao dịch thật.</small
-            >
           </div>
         </section>
+      }
       }
 </main>

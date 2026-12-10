@@ -1,12 +1,12 @@
 export interface CustomerEvent {
-  id: number;
+  id: string;
   title: string;
   category: string;
   date: string;
   dateValue: string;
   venue: string;
   city: string;
-  price: number;
+  price: number | null;
   image: string;
   badge?: string;
   description: string;
@@ -23,12 +23,15 @@ export interface CustomerCategory {
 }
 
 export interface CustomerProfile {
+  id: string;
+  firstName: string;
+  lastName: string;
   fullName: string;
   email: string;
   phone: string;
   birthDate: string;
   gender: string;
-  address: string;
+  avatarUrl: string;
 }
 
 export interface CustomerNotification {

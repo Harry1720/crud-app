@@ -1,10 +1,8 @@
 package com.harrydev.ticket_management_backend.user.service;
 
-import com.harrydev.ticket_management_backend.user.dto.request.CreateUserRequestDTO;
+import com.harrydev.ticket_management_backend.user.dto.request.*;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
-import com.harrydev.ticket_management_backend.user.dto.request.CreateStaffUserRequestDTO;
-import com.harrydev.ticket_management_backend.user.dto.request.UpdateUserRequestDTO;
 import com.harrydev.ticket_management_backend.user.dto.response.UserResponse;
 import com.harrydev.ticket_management_backend.user.entity.User;
 import com.harrydev.ticket_management_backend.user.entity.UserStatus;
@@ -14,6 +12,7 @@ import com.harrydev.ticket_management_backend.user.mapper.UserMapper;
 import com.harrydev.ticket_management_backend.user.repository.UserRepository;
 
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.NotFoundException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -26,6 +25,7 @@ import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +38,7 @@ import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -45,6 +46,7 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 public class UserService {
+    private static final Set<String> MANAGED_REALM_ROLES = Set.of("CUSTOMER", "MAKER", "CHECKER");
     UserRepository userRepository;
 
     UserMapper userMapper;
@@ -62,6 +64,102 @@ public class UserService {
     public UserResponse createUser(CreateUserRequestDTO request) {
         // Public signup never accepts a role from the request.
         return createUserWithRealmRole(request, "CUSTOMER");
+    }
+
+    @Transactional
+    public UserResponse syncCurrentUser(Jwt jwt) {
+        String keycloakId = jwt.getSubject();
+        ensureDefaultCustomerRole(keycloakId);
+        return userRepository.findByKeycloakId(keycloakId)
+                .map(userMapper::toUserResponse)
+                .orElseGet(() -> createFederatedUser(jwt, keycloakId));
+    }
+
+    private void ensureDefaultCustomerRole(String keycloakId) {
+        var keycloakUser = keycloak.realm(realm).users().get(keycloakId);
+        boolean hasBusinessRole = keycloakUser.roles().realmLevel().listAll().stream()
+                .anyMatch(role -> Set.of("ADMIN", "MAKER", "CHECKER", "CUSTOMER").contains(role.getName()));
+        if (hasBusinessRole) return;
+
+        RoleRepresentation customerRole = keycloak.realm(realm).roles().get("CUSTOMER").toRepresentation();
+        keycloakUser.roles().realmLevel().add(Collections.singletonList(customerRole));
+    }
+
+    @Transactional
+    public UserResponse getCurrentUser(Jwt jwt) {
+        return userMapper.toUserResponse(findOrCreateCurrentUser(jwt));
+    }
+
+    @Transactional
+    public UserResponse updateCurrentUser(Jwt jwt, UpdateCurrentUserProfileRequestDTO request) {
+        User user = findOrCreateCurrentUser(jwt);
+        user.setFirstName(request.getFirstName().trim());
+        user.setLastName(request.getLastName().trim());
+        user.setPhoneNumber(request.getPhoneNumber());
+        user.setDateOfBirth(request.getDateOfBirth());
+        user.setGender(request.getGender());
+        return userMapper.toUserResponse(userRepository.save(user));
+    }
+
+    private User findOrCreateCurrentUser(Jwt jwt) {
+        return userRepository.findByKeycloakId(jwt.getSubject()).orElseGet(() -> {
+            syncCurrentUser(jwt);
+            return userRepository.findByKeycloakId(jwt.getSubject())
+                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        });
+    }
+
+    private UserResponse createFederatedUser(Jwt jwt, String keycloakId) {
+        String email = jwt.getClaimAsString("email");
+
+        if (email == null || email.isBlank() || email.indexOf('@') <= 0) {
+            throw new AppException(ErrorCode.OIDC_EMAIL_REQUIRED);
+        }
+        if (userRepository.existsByEmail(email)) {
+            throw new AppException(ErrorCode.EMAIL_EXISTED);
+        }
+
+        String preferredUsername = jwt.getClaimAsString("preferred_username");
+        String username = preferredUsername == null || preferredUsername.isBlank()
+                ? email.substring(0, email.indexOf('@'))
+                : preferredUsername;
+        username = truncate(username, 50);
+        if (userRepository.existsByUsername(username)) {
+            String suffix = keycloakId.replaceAll("[^A-Za-z0-9]", "");
+            suffix = suffix.substring(Math.max(0, suffix.length() - 8));
+            username = truncate(username, 41) + "-" + suffix;
+            if (userRepository.existsByUsername(username)) {
+                throw new AppException(ErrorCode.DUPLICATE_DATA);
+            }
+        }
+
+        String givenName = jwt.getClaimAsString("given_name");
+        String familyName = jwt.getClaimAsString("family_name");
+        String fullName = jwt.getClaimAsString("name");
+        if ((givenName == null || givenName.isBlank()) && fullName != null && !fullName.isBlank()) {
+            String[] nameParts = fullName.trim().split("\\s+", 2);
+            givenName = nameParts[0];
+            if ((familyName == null || familyName.isBlank()) && nameParts.length > 1) {
+                familyName = nameParts[1];
+            }
+        }
+
+        User user = new User();
+        user.setKeycloakId(keycloakId);
+        user.setUsername(username);
+        user.setFirstName(truncate(nonBlank(givenName, username), 50));
+        user.setLastName(truncate(nonBlank(familyName, "User"), 50));
+        user.setEmail(email);
+        user.setStatus(UserStatus.ACTIVE);
+        return userMapper.toUserResponse(userRepository.save(user));
+    }
+
+    private String nonBlank(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    private String truncate(String value, int maxLength) {
+        return value.length() <= maxLength ? value : value.substring(0, maxLength);
     }
 
     // ========== TẠO TÀI KHOẢN MAKER, CHECKER BỞI ROLE ADMIN ============
@@ -208,8 +306,42 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<User> getUsers() {
-        return userRepository.findAll();
+    public List<UserResponse> getUsers() {
+        return userRepository.findAll().stream().map(user -> {
+            UserResponse response = userMapper.toUserResponse(user);
+            response.setId(user.getId());
+            try {
+                response.setRole(getManagedRole(user));
+            } catch (AppException exception) {
+                if (exception.getErrorCode() != ErrorCode.KEYCLOAK_USER_NOT_FOUND) throw exception;
+                // A stale/mismatched Keycloak link should not prevent other users from loading.
+                response.setRole("UNKNOWN");
+            }
+            return response;
+        }).toList();
+    }
+
+    private String getManagedRole(User user) {
+        List<RoleRepresentation> roles = getDirectRealmRoles(user);
+        // Prefer staff roles in the display when CUSTOMER is also inherited from
+        // Keycloak's default-roles composite. Configure that composite separately
+        // if staff must not have CUSTOMER as an effective role.
+        List<String> roleNames = roles.stream().map(RoleRepresentation::getName).toList();
+        if (roleNames.contains("ADMIN")) return "ADMIN";
+        if (roleNames.contains("MAKER")) return "MAKER";
+        if (roleNames.contains("CHECKER")) return "CHECKER";
+        return "CUSTOMER";
+    }
+
+    private List<RoleRepresentation> getDirectRealmRoles(User user) {
+        try {
+            return keycloak.realm(realm).users().get(user.getKeycloakId())
+                    .roles().realmLevel().listAll();
+        } catch (NotFoundException exception) {
+            log.warn("Không tìm thấy hoặc không được phép đọc user Keycloak: appUserId={}, keycloakId={}, realm={}",
+                    user.getId(), user.getKeycloakId(), realm);
+            throw new AppException(ErrorCode.KEYCLOAK_USER_NOT_FOUND);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -234,6 +366,40 @@ public class UserService {
         userMapper.updateUser(user, request);
 
         return userMapper.toUserResponse(userRepository.save(user));
+    }
+
+    @Transactional
+    public String updateUserRole(UUID userId, UpdateUserRoleRequestDTO request) {
+        User user = findUser(userId);
+        var realm = keycloak.realm(this.realm);
+        var keycloakUser = realm.users().get(user.getKeycloakId());
+        List<RoleRepresentation> directRealmRoles = getDirectRealmRoles(user);
+        var userRoleMapping = keycloakUser.roles().realmLevel();
+
+        // Refuse to modify administrator accounts, even if their ADMIN role is not
+        // assignable through the request enum.
+        if (directRealmRoles.stream().anyMatch(role -> "ADMIN".equals(role.getName()))) {
+            throw new AppException(ErrorCode.ROLE_CHANGE_NOT_ALLOWED);
+        }
+
+        AssignableUserRole requestedRole = request.getRole();
+        String roleName = requestedRole.name();
+        RoleRepresentation targetRole = realm.roles().get(roleName).toRepresentation();
+
+        // Add the requested role first, then remove only obsolete business roles.
+        // System mappings (including default-roles-*) and unrelated roles are retained.
+        if (directRealmRoles.stream().noneMatch(role -> roleName.equals(role.getName()))) {
+            userRoleMapping.add(List.of(targetRole));
+        }
+
+        List<RoleRepresentation> obsoleteRoles = directRealmRoles.stream()
+                .filter(role -> MANAGED_REALM_ROLES.contains(role.getName()))
+                .filter(role -> !roleName.equals(role.getName()))
+                .toList();
+        if (!obsoleteRoles.isEmpty()) {
+            userRoleMapping.remove(obsoleteRoles);
+        }
+        return roleName;
     }
 
     @Transactional
@@ -318,6 +484,12 @@ public class UserService {
         } catch (IOException e) {
             throw new RuntimeException("Không đọc được file ảnh", e);
         }
+    }
+
+    @Transactional
+    public UserResponse uploadCurrentUserAvatar(Jwt jwt, MultipartFile file) {
+        User user = findOrCreateCurrentUser(jwt);
+        return uploadAvatar(user.getId(), file);
     }
 
     private void deleteAvatarFromCloudinary(String publicId) {

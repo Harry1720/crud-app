@@ -1,0 +1,95 @@
+<form [formGroup]="userForm" (ngSubmit)="submitUpdate()" novalidate>
+  <div class="profile-fields-grid">
+    <label>
+      Username
+      <input type="text" [value]="user?.username ?? ''" disabled />
+    </label>
+
+    <label>
+      Tên
+      <input type="text" formControlName="firstName" maxlength="50" autocomplete="given-name" />
+      @if (userForm.controls.firstName.touched && userForm.controls.firstName.hasError('required')) {
+        <small class="field-error">Tên không được để trống.</small>
+      } @else if (userForm.controls.firstName.touched && userForm.controls.firstName.hasError('maxlength')) {
+        <small class="field-error">Tên không được vượt quá 50 ký tự.</small>
+      }
+    </label>
+
+    <label>
+      Họ
+      <input type="text" formControlName="lastName" maxlength="50" autocomplete="family-name" />
+      @if (userForm.controls.lastName.touched && userForm.controls.lastName.hasError('required')) {
+        <small class="field-error">Họ không được để trống.</small>
+      } @else if (userForm.controls.lastName.touched && userForm.controls.lastName.hasError('maxlength')) {
+        <small class="field-error">Họ không được vượt quá 50 ký tự.</small>
+      }
+    </label>
+
+    <label>
+      Email
+      <input type="email" formControlName="email" maxlength="100" autocomplete="email" />
+      @if (userForm.controls.email.touched && userForm.controls.email.hasError('required')) {
+        <small class="field-error">Email không được để trống.</small>
+      } @else if (userForm.controls.email.touched && userForm.controls.email.hasError('email')) {
+        <small class="field-error">Email không đúng định dạng.</small>
+      } @else if (userForm.controls.email.touched && userForm.controls.email.hasError('maxlength')) {
+        <small class="field-error">Email không được vượt quá 100 ký tự.</small>
+      }
+    </label>
+
+    <label>
+      Số điện thoại
+      <input type="tel" formControlName="phoneNumber" autocomplete="tel" placeholder="0901234567 hoặc +84901234567" />
+      @if (userForm.controls.phoneNumber.touched && userForm.controls.phoneNumber.hasError('pattern')) {
+        <small class="field-error">Nhập số di động Việt Nam hợp lệ, ví dụ 0901234567 hoặc +84901234567.</small>
+      }
+    </label>
+
+    <label>
+      Ngày sinh
+      <input type="date" formControlName="dateOfBirth" autocomplete="bday" />
+      @if (userForm.controls.dateOfBirth.touched && userForm.controls.dateOfBirth.hasError('pastDate')) {
+        <small class="field-error">Ngày sinh phải trước ngày hôm nay.</small>
+      } @else if (userForm.controls.dateOfBirth.touched && userForm.controls.dateOfBirth.hasError('invalidDate')) {
+        <small class="field-error">Ngày sinh không hợp lệ.</small>
+      }
+    </label>
+
+    <label>
+      Giới tính
+      <select formControlName="gender" autocomplete="sex">
+        <option value="">Chưa cập nhật</option>
+        <option value="FEMALE">Nữ</option>
+        <option value="MALE">Nam</option>
+        <option value="OTHER">Khác</option>
+      </select>
+      @if (userForm.controls.gender.touched && userForm.controls.gender.hasError('pattern')) {
+        <small class="field-error">Vui lòng chọn giới tính hợp lệ.</small>
+      }
+    </label>
+
+    <label>
+      Role
+      @if (user?.role === 'ADMIN') {
+        <input value="ADMIN" disabled />
+        <small class="role-help">Role ADMIN không thể thay đổi tại màn hình này.</small>
+      } @else if (user?.role === 'UNKNOWN') {
+        <input value="Không xác định" disabled />
+        <small class="role-help">Không xác định được role trên Keycloak nên không thể đổi role.</small>
+      } @else {
+        <select formControlName="role">
+          <option value="CUSTOMER">Customer</option>
+          <option value="MAKER">Maker</option>
+          <option value="CHECKER">Checker</option>
+        </select>
+        <small class="role-help">Role được cập nhật trên Keycloak. Người dùng cần đăng nhập lại để token nhận quyền mới.</small>
+      }
+    </label>
+  </div>
+
+  <div class="profile-form-actions">
+    <button type="submit" [disabled]="saving">
+      {{ saving ? 'Đang lưu...' : 'Lưu thông tin' }} <span>↗</span>
+    </button>
+  </div>
+</form>

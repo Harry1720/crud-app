@@ -1,48 +1,27 @@
 package com.harrydev.ticket_management_backend.auth.controller;
 
+import com.harrydev.ticket_management_backend.auth.dto.request.IntrospectRequest;
+import com.harrydev.ticket_management_backend.auth.dto.response.IntrospectResponse;
+import com.harrydev.ticket_management_backend.auth.service.AuthenticationService;
+import com.harrydev.ticket_management_backend.common.dto.ApiResponse;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.harrydev.ticket_management_backend.common.dto.ApiResponse;
-import com.harrydev.ticket_management_backend.auth.dto.request.AuthenticationRequest;
-import com.harrydev.ticket_management_backend.auth.dto.request.IntrospectRequest;
-import com.harrydev.ticket_management_backend.auth.dto.response.AuthenticationResponse;
-import com.harrydev.ticket_management_backend.auth.dto.response.IntrospectResponse;
-import com.harrydev.ticket_management_backend.auth.service.AuthenticationService;
-
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-
 public class AuthenticationController {
 
     AuthenticationService authenticationService;
 
-    @PostMapping("/login")
-    ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request) {
-
-        // 1. Lấy kết quả true/false từ Service
-        AuthenticationResponse authenticated = authenticationService.authenticate(request);
-
-        // 2. Trả về đúng format
-        return ApiResponse.<AuthenticationResponse>builder()
-                .result(authenticated)
-                .code(2000)
-                .message("Đăng nhập thành công!")
-                .build(); // Build object bao bọc bên ngoài
-    }
-
     @PostMapping("/introspect")
     ApiResponse<IntrospectResponse> introspect(@RequestBody IntrospectRequest request) {
-
-        // Gọi Service để kiểm tra token có hợp lệ không
         IntrospectResponse result = authenticationService.introspect(request);
 
         return ApiResponse.<IntrospectResponse>builder()

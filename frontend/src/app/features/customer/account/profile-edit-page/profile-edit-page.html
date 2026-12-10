@@ -1,75 +1,86 @@
 <main class="customer-page">
-      <section class="account-shell">
-        <div class="wrap account-layout">
-          <app-customer-account-navigation activePage="profile-edit" [fullName]="profile().fullName" />
-          <div class="account-content">
-            <div class="account-title">
-              <div>
-                <span class="eyebrow">CẬP NHẬT TÀI KHOẢN</span>
-                <h1>Chỉnh sửa <em>hồ sơ</em></h1>
-                <p>Thông tin mới được lưu tạm trong giao diện này.</p>
-              </div>
-            </div>
-            <form class="profile-edit-card" (ngSubmit)="saveProfile()">
-              <div class="profile-card-heading">
-                <div>
-                  <h2>Thông tin cá nhân</h2>
-                  <p>Cập nhật thông tin liên hệ của bạn</p>
-                </div>
-                <div class="profile-avatar edit-avatar">MA</div>
-              </div>
-              <div class="form-grid">
-                <label
-                  >Họ và tên<input
-                    name="fullName"
-                    [ngModel]="profile().fullName"
-                    (ngModelChange)="updateProfile('fullName', $event)"
-                    required /></label
-                ><label
-                  >Email<input
-                    name="email"
-                    type="email"
-                    [ngModel]="profile().email"
-                    (ngModelChange)="updateProfile('email', $event)"
-                    required /></label
-                ><label
-                  >Số điện thoại<input
-                    name="phone"
-                    [ngModel]="profile().phone"
-                    (ngModelChange)="updateProfile('phone', $event)" /></label
-                ><label
-                  >Ngày sinh<input
-                    name="birthDate"
-                    type="date"
-                    [ngModel]="profile().birthDate"
-                    (ngModelChange)="updateProfile('birthDate', $event)" /></label
-                ><label
-                  >Giới tính<select
-                    name="gender"
-                    [ngModel]="profile().gender"
-                    (ngModelChange)="updateProfile('gender', $event)"
-                  >
-                    <option>Nữ</option>
-                    <option>Nam</option>
-                    <option>Khác</option>
-                    <option>Không muốn chia sẻ</option>
-                  </select></label
-                ><label
-                  >Địa chỉ<input
-                    name="address"
-                    [ngModel]="profile().address"
-                    (ngModelChange)="updateProfile('address', $event)"
-                /></label>
-              </div>
-              <div class="edit-actions">
-                <a class="secondary-button" routerLink="/account">Hủy</a
-                ><button class="primary-button" type="submit">Lưu thay đổi <span>↗</span></button>
-              </div>
-              @if (savedMessage()) {
-                <p class="saved-message">✓ Hồ sơ mẫu đã được cập nhật.</p>
-              }
-            </form>
+  <section class="account-shell">
+    <div class="wrap account-layout">
+      <app-customer-account-navigation
+        activePage="profile-edit"
+        [fullName]="profile().fullName || 'Người dùng'"
+        [avatarUrl]="profile().avatarUrl"
+      />
+      <div class="account-content">
+        <div class="account-title">
+          <div>
+            <span class="eyebrow">CẬP NHẬT TÀI KHOẢN</span>
+            <h1>Chỉnh sửa <em>hồ sơ</em></h1>
+            <p>Thông tin được lưu vào hồ sơ người dùng của bạn.</p>
           </div>
         </div>
-      </section>
+
+        @if (loading() && !profile().id) {
+          <p role="status">Đang tải hồ sơ…</p>
+        } @else if (!profile().id) {
+          <p class="form-alert" role="alert">{{ error() || 'Không tải được hồ sơ.' }}</p>
+          <button class="secondary-button" type="button" (click)="profileService.load()">Thử lại</button>
+        } @else {
+          <form class="profile-edit-card" (ngSubmit)="saveProfile()">
+            <div class="profile-card-heading">
+              <div>
+                @if (profile().avatarUrl) {
+                  <img class="profile-avatar edit-avatar" [src]="profile().avatarUrl" alt="Ảnh đại diện" />
+                } @else {
+                  <div class="profile-avatar edit-avatar">{{ initials || 'U' }}</div>
+                }
+                <label class="avatar-upload-button">
+                  {{ uploadingAvatar() ? 'Đang tải ảnh…' : 'Đổi ảnh đại diện' }}
+                  <input type="file" accept="image/*" (change)="onAvatarSelected($event)" [disabled]="uploadingAvatar()" />
+                </label>
+                <small class="avatar-upload-hint">Ảnh tối đa 5 MB.</small>
+              </div>
+              <div class="profile-card-heading-copy">
+                <h2>Thông tin cá nhân</h2>
+                <p>Cập nhật thông tin liên hệ của bạn</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label>Tên
+                <input name="firstName" [ngModel]="draft().firstName" (ngModelChange)="updateDraft('firstName', $event)" required maxlength="50" />
+              </label>
+              <label>Họ
+                <input name="lastName" [ngModel]="draft().lastName" (ngModelChange)="updateDraft('lastName', $event)" required maxlength="50" />
+              </label>
+              <label>Email
+                <input name="email" type="email" [ngModel]="profile().email" readonly />
+              </label>
+              <label>Số điện thoại
+                <input name="phoneNumber" type="tel" [ngModel]="draft().phoneNumber" (ngModelChange)="updateDraft('phoneNumber', $event || null)" placeholder="0912345678" />
+              </label>
+              <label>Ngày sinh
+                <input name="dateOfBirth" type="date" [ngModel]="draft().dateOfBirth" (ngModelChange)="updateDraft('dateOfBirth', $event || null)" />
+              </label>
+              <label>Giới tính
+                <select name="gender" [ngModel]="draft().gender" (ngModelChange)="updateDraft('gender', $event || null)">
+                  <option [ngValue]="null">Chọn giới tính</option>
+                  <option value="FEMALE">Nữ</option>
+                  <option value="MALE">Nam</option>
+                  <option value="OTHER">Khác</option>
+                  <option value="PREFER_NOT_TO_SAY">Không muốn chia sẻ</option>
+                </select>
+              </label>
+            </div>
+            @if (error()) {
+              <p class="form-alert" role="alert">{{ error() }}</p>
+            }
+            <div class="edit-actions">
+              <a class="secondary-button" routerLink="/account">Hủy</a>
+              <button class="primary-button" type="submit" [disabled]="saving()">
+                {{ saving() ? 'Đang lưu…' : 'Lưu thay đổi' }} <span>↗</span>
+              </button>
+            </div>
+            @if (savedMessage()) {
+              <p class="saved-message" role="status">✓ Hồ sơ đã được cập nhật.</p>
+            }
+          </form>
+        }
+      </div>
+    </div>
+  </section>
 </main>

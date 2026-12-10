@@ -65,11 +65,13 @@ public class TicketService {
 
    @Transactional
    public TicketResponseDTO createTicket(UUID eventId, TicketRequestDTO request) {
+      Event event = eventRepository.findActiveByIdForUpdate(eventId)
+            .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
       String ticketName = request.getTicketName().trim();
-      if (ticketRepository.existsByTicketNameIgnoreCase(ticketName)) {
+      if (ticketRepository.existsByEvent_IdAndTicketNameIgnoreCase(eventId, ticketName)) {
          throw new AppException(ErrorCode.TICKET_NAME_EXISTED);
       }
-      Event event = eventRepository.findById(eventId).orElseThrow(()-> new AppException(ErrorCode.EVENT_NOT_FOUND));
+      ensureCapacity(event, request.getQuantityTotal());
 
       Ticket ticket = new Ticket();
       ticketMapper.applyRequestToTicket(request, ticket);
@@ -81,14 +83,21 @@ public class TicketService {
 
    @Transactional
    public TicketResponseDTO updateTicket(UUID ticketId, TicketRequestDTO request) {
-      Ticket ticket = findTicket(ticketId);
-      ensureNotDeleted(ticket);
+      Ticket ticket = ticketRepository.findActiveByIdForUpdate(ticketId)
+            .orElseThrow(() -> new AppException(ErrorCode.TICKET_NOT_FOUND));
+      Event event = eventRepository.findActiveByIdForUpdate(ticket.getEvent().getId())
+            .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
 
       String ticketName = request.getTicketName().trim();
 
-      if (ticketRepository.existsByTicketNameIgnoreCaseAndIdNot(ticketName, ticketId)) {
+      if (ticketRepository.existsByEvent_IdAndTicketNameIgnoreCaseAndIdNot(
+            ticket.getEvent().getId(), ticketName, ticketId)) {
          throw new AppException(ErrorCode.TICKET_NAME_EXISTED);
       }
+      if (request.getQuantityTotal() < (long) ticket.getQuantitySold() + ticket.getQuantityHeld()) {
+         throw new AppException(ErrorCode.INVALID_TICKET_INVENTORY);
+      }
+      ensureCapacity(event, (long) request.getQuantityTotal() - ticket.getQuantityTotal());
       // existsByNameIgnoreCaseAndIdNot kiểm tra xem có bản ghi nào có cùng tên (không
       // phân biệt chữ hoa/chữ thường) nhưng có ID khác với ID được truyền vào hay
       // không.
@@ -118,8 +127,11 @@ public class TicketService {
 
    @Transactional
    public TicketResponseDTO restoreTicket(UUID ticketId) {
-      Ticket ticket = ticketRepository.findByIdAndDeletedAtIsNotNull(ticketId)
+      Ticket ticket = ticketRepository.findDeletedByIdForUpdate(ticketId)
             .orElseThrow(() -> new AppException(ErrorCode.TICKET_NOT_FOUND));
+      Event event = eventRepository.findActiveByIdForUpdate(ticket.getEvent().getId())
+            .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
+      ensureCapacity(event, (long) ticket.getQuantityTotal() - ticket.getQuantitySold() - ticket.getQuantityHeld());
       ticket.setDeletedAt(null);
       return ticketMapper.toTicket(ticketRepository.save(ticket));
    }
@@ -137,6 +149,18 @@ public class TicketService {
    private void ensurePublishedEvent(Event event) {
       if (event.getStatus() != EventStatus.PUBLISHED || event.getDeletedAt() != null) {
          throw new AppException(ErrorCode.TICKET_NOT_FOUND);
+      }
+   }
+
+   private void ensureCapacity(Event event, long quantityChange) {
+      Integer eventCapacity = event.getCapacity();
+      if (eventCapacity == null || eventCapacity <= 0) {
+         throw new AppException(ErrorCode.INVALID_EVENT_CAPACITY);
+      }
+
+      long allocatedCapacity = ticketRepository.sumAllocatedCapacityByEventId(event.getId());
+      if (allocatedCapacity + quantityChange > eventCapacity) {
+         throw new AppException(ErrorCode.EVENT_TICKET_CAPACITY_EXCEEDED);
       }
    }
 }

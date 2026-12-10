@@ -29,7 +29,8 @@ public class EventRequestDTO {
     @Size(max = 255)
     private String location;
 
-    @Positive
+    @NotNull(message = "INVALID_EVENT_CAPACITY")
+    @Positive(message = "INVALID_EVENT_CAPACITY")
     private Integer capacity;
 
     @NotNull

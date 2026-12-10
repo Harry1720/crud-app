@@ -1,9 +1,9 @@
 .site-header {
   position: sticky;
-  z-index: 20;
+  z-index: 30;
   top: 0;
   border-bottom: 1px solid rgba(27, 31, 45, 0.08);
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(18px);
 }
 
@@ -42,23 +42,17 @@
   padding: 0 3px 4px 0;
 }
 
-.brand-period {
-  color: #7058e8;
-}
+.brand-period { color: #7058e8; }
 
 .main-nav,
-.header-actions {
-  display: flex;
-  align-items: center;
-}
+.header-actions { display: flex; align-items: center; }
 
 .main-nav {
   gap: 25px;
   margin-left: 35px;
 }
 
-.main-nav > a,
-.login-link {
+.main-nav > a {
   color: #555967;
   font-size: 13px;
   font-weight: 650;
@@ -66,72 +60,94 @@
   transition: color 160ms ease;
 }
 
-.nav-notification-count {
-  display: inline-grid;
-  min-width: 16px;
-  height: 16px;
-  margin-left: 2px;
-  place-items: center;
-  border-radius: 99px;
-  background: #f3edff;
-  color: #7058d7;
-  font-size: 8px;
-  font-weight: 800;
-}
+.main-nav > a:hover { color: #7058e8; }
+.header-actions { margin-left: auto; }
 
-.main-nav > a:hover,
-.login-link:hover {
-  color: #7058e8;
-}
+.account-menu { position: relative; }
 
-.header-actions {
-  gap: 24px;
-}
-
-.signup-link {
+.account-trigger {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 44px;
   align-items: center;
-  gap: 8px;
-  padding: 0 17px;
-  border-radius: 9px;
-  background: #7058e8;
-  color: #fff;
+  gap: 9px;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid #e9e7f1;
+  border-radius: 999px;
+  background: #fff;
+  color: #353544;
+  cursor: pointer;
+  font: inherit;
   font-size: 12px;
   font-weight: 700;
-  text-decoration: none;
-  transition:
-    background 160ms ease,
-    transform 160ms ease;
+}
+
+.account-trigger:hover,
+.account-trigger[aria-expanded='true'] {
+  border-color: #d5cef8;
+  background: #faf9ff;
 }
 
 .header-avatar {
   display: grid;
-  width: 25px;
-  height: 25px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   border-radius: 50%;
-  background: #e2dcff;
+  background: #eeeaff;
   color: #5948ac;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
 }
 
-.signup-link:hover {
-  transform: translateY(-1px);
-  background: #5d45d0;
+.account-chevron { color: #777887; font-size: 16px; }
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  display: grid;
+  width: 220px;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid #eceaf2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(32, 28, 60, .14);
 }
 
-.mobile-actions,
-.menu-toggle {
-  display: none;
+.account-dropdown a,
+.account-dropdown button {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #4b4a58;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: none;
 }
+
+.account-dropdown a:hover,
+.account-dropdown button:hover {
+  background: #f4f1ff;
+  color: #624bd1;
+}
+
+.menu-toggle { display: none; }
 
 @media (max-width: 760px) {
   .header-inner {
-    width: min(100% - 36px, 1180px);
+    width: min(100% - 32px, 1180px);
     height: 68px;
+    gap: 10px;
   }
+
+  .brand { margin-right: auto; font-size: 21px; }
 
   .menu-toggle {
     display: flex;
@@ -168,63 +184,23 @@
     box-shadow: 0 15px 25px rgba(26, 28, 40, 0.08);
   }
 
-  .main-nav.is-open {
-    display: flex;
-    flex-direction: column;
-  }
+  .main-nav.is-open { display: flex; flex-direction: column; }
 
   .main-nav > a {
     padding: 14px 4px;
     border-bottom: 1px solid #f0f0f4;
   }
 
-  .header-actions {
-    display: none;
-  }
-
-  .mobile-actions {
-    display: flex;
-    gap: 10px;
-    padding-top: 15px;
-  }
-
-  .mobile-actions a {
-    flex: 1;
-    padding: 12px 10px;
-    border-radius: 8px;
-    color: #292b38;
-    font-size: 12px;
-    font-weight: 700;
-    text-align: center;
-    text-decoration: none;
-  }
-
-  .mobile-actions .mobile-login {
-    border: 1px solid #e6e5ef;
-  }
-
-  .mobile-actions .mobile-signup {
-    background: #7058e8;
-    color: #fff;
-  }
+  .account-label { display: none; }
+  .account-trigger { padding: 4px; border: 0; }
+  .account-trigger:hover,
+  .account-trigger[aria-expanded='true'] { background: transparent; }
+  .account-chevron { display: none; }
+  .account-dropdown { width: 200px; }
 }
 
 @media (max-width: 1020px) and (min-width: 761px) {
-  .header-inner {
-    width: calc(100% - 32px);
-  }
-  .main-nav {
-    gap: 10px;
-    margin-left: 8px;
-  }
-  .main-nav > a,
-  .login-link {
-    font-size: 11px;
-  }
-  .header-actions {
-    gap: 12px;
-  }
-  .signup-link {
-    padding: 0 12px;
-  }
+  .header-inner { width: calc(100% - 32px); }
+  .main-nav { gap: 12px; margin-left: 16px; }
+  .main-nav > a { font-size: 11px; }
 }

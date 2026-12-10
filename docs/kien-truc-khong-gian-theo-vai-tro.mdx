@@ -1,0 +1,19 @@
+---
+title: Tách giao diện theo nhóm người dùng
+description: Quy ước route và layout riêng cho khách hàng, admin, maker và checker.
+---
+
+# Tách giao diện theo nhóm người dùng
+
+Ứng dụng vẫn dùng chung một Angular app, nhưng tách các khu vực bằng route tree và layout riêng. Cách này tránh tải header/menu customer trong trang nội bộ, đồng thời dùng lại service OIDC và các component dùng chung.
+
+| Khu vực | Route gốc | Layout | Role |
+| --- | --- | --- | --- |
+| Khách hàng | `/`, `/explore`, `/account`, `/bookings` | `MainLayout` có header/footer customer | Public hoặc `CUSTOMER` tùy trang |
+| Quản trị | `/admin/**` | `AdminLayout` có sidebar quản trị | `ADMIN` |
+| Nhà tổ chức | `/maker/**` | `StaffLayout` dùng chung, menu theo role | `MAKER` |
+| Duyệt sự kiện | `/checker/**` | `StaffLayout` dùng chung, menu theo role | `CHECKER` |
+
+Các route nội bộ phải nằm ở cấp cao nhất trong `app.routes.ts`, bên ngoài route `MainLayout`. Admin giữ sidebar chuyên dụng hiện có; Maker và Checker có thể dùng chung một `StaffLayout` và cấu hình menu theo role để tránh lặp shell. Mỗi nhóm có `roleGuard` riêng; backend vẫn phải kiểm tra role và quyền sở hữu dữ liệu trên API.
+
+Frontend có workspace riêng tại `/maker` và `/checker`, tách khỏi header customer và trang admin. Cả hai chỉ xem event `PUBLISHED` và category `ACTIVE`; Maker được tạo event nháp và gửi sang workflow, nhưng chưa được sửa/xóa event hoặc quản lý hạng vé. Checker chưa có thao tác duyệt/từ chối trong giao diện hiện tại. Hai role này không vào được `/admin/**` và không gọi được `/api/users/**`.

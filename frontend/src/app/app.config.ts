@@ -1,14 +1,36 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { provideOAuthClient } from 'angular-oauth2-oidc';
+import { AuthService } from './core/services/auth.service';
+import { firstValueFrom } from 'rxjs';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])) 
+    provideHttpClient(withInterceptors([authInterceptor])),
+    provideOAuthClient(),
+    provideAppInitializer(() => {
+      const authService = inject(AuthService);
+      const http = inject(HttpClient);
+
+      return authService.initialize().then(async () => {
+        if (!authService.isLoggedIn()) {
+          return;
+        }
+
+        try {
+          await firstValueFrom(http.post('http://localhost:8080/api/users/me', {}));
+          // Đồng bộ Customer role được backend gán lần đầu vào access token hiện tại.
+          await authService.refreshAccessToken();
+        } catch (error) {
+          console.error('Không thể đồng bộ hồ sơ người dùng với backend.', error);
+        }
+      });
+    }),
   ]
 };
 
