@@ -49,6 +49,19 @@ export class AuthService {
     this.oauthService.initCodeFlow(undefined, { prompt: 'create' });
   }
 
+  resetPassword(): void {
+    const authorizationUrl = this.oauthService.loginUrl;
+    if (!authorizationUrl?.endsWith('/auth')) {
+      console.error('Không tìm thấy OIDC authorization endpoint của Keycloak.');
+      return;
+    }
+
+    // Keycloak hỗ trợ mở reset-credentials qua endpoint OIDC này. Giữ nguyên
+    // query OIDC do thư viện tạo (state, PKCE và redirect URI).
+    this.oauthService.loginUrl = authorizationUrl.replace(/\/auth$/, '/forgot-credentials');
+    this.oauthService.initCodeFlow();
+  }
+
   getToken(): string | null {
     return this.oauthService.getAccessToken() || null;
   }

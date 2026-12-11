@@ -39,6 +39,17 @@ Trong **Realm settings → Login**, cấu hình:
 
 Frontend `/login` chuyển thẳng sang đăng nhập OIDC; `/signup` dùng OIDC `prompt=create` để mở form đăng ký gốc của Keycloak. Form không còn gửi đăng ký sang API custom của backend. Các trường hiện có của Keycloak được giữ nguyên vì theme bên dưới chỉ đổi CSS, không thay template hoặc cấu hình User Profile.
 
+### Quên mật khẩu
+
+Đặt lại mật khẩu do Keycloak xử lý, không đi qua API của backend. Để link **Quên mật khẩu** xuất hiện và email đặt lại được gửi:
+
+1. Trong đúng realm `ticket_management_realm`, mở **Realm settings → Login** và bật **Forgot password**, sau đó lưu.
+2. Mở **Realm settings → Email**, cấu hình máy chủ SMTP hợp lệ (host, port, địa chỉ gửi và thông tin xác thực nếu nhà cung cấp yêu cầu), lưu lại và dùng **Test connection** để kiểm tra.
+3. Trong **Authentication → Required actions**, bảo đảm **Update Password** được bật.
+4. Bảo đảm tài khoản có địa chỉ email nhận được thư. Người dùng có thể chọn **Quên mật khẩu** ở menu tài khoản/footer của ứng dụng hoặc trên màn hình đăng nhập Keycloak, nhập email/username theo cấu hình realm và làm theo liên kết trong email.
+
+Theme `eventra` kế thừa form Keycloak nên không tự bật tính năng này. Nếu link chưa xuất hiện, kiểm tra **Forgot password** của đúng realm; nếu link có nhưng không nhận thư, kiểm tra SMTP, địa chỉ email và thư mục spam. Không lưu mật khẩu SMTP trong frontend hoặc commit vào repository. Keycloak 26 hỗ trợ chuyển thẳng tới luồng này từ ứng dụng OIDC bằng `/forgot-credentials`; xem [Keycloak Server Administration Guide: Forgot password](https://www.keycloak.org/docs/26.8.0/server_admin/#_enabling_forgot_password).
+
 ### Giao diện đăng nhập và đăng ký Eventra
 
 Theme CSS nằm tại `keycloak/themes/eventra/login`. `docker-compose.yml` mount thư mục này vào Keycloak. Khởi động lại container Keycloak sau khi cập nhật mount, sau đó trong realm mở **Realm settings → Themes → Login theme**, chọn `eventra` và lưu. Theme dùng template gốc của Keycloak nên đăng nhập, đăng ký, quên mật khẩu và các bước OIDC khác vẫn dùng đúng form native.

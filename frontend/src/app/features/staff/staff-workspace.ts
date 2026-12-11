@@ -7,6 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { CategoryApiService } from '../../core/services/category-api.service';
 import { CustomerEventService } from '../customer/data-access/customer-event.service';
 import { environment } from '../../../environments/environment';
+import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 
 interface ReviewEvent {
   id: string;
@@ -45,7 +46,7 @@ interface DraftTicket {
           @if (isMaker) {
             @if (myEventsLoading()) { <p role="status">Đang tải sự kiện của bạn…</p> }
             @else if (myEventsError()) { <p role="alert">{{ myEventsError() }}</p> }
-            @else { <div class="staff-list">@for (event of myEvents(); track event.id) { <article><img [src]="event.bannerImageUrl || '/event-placeholder.svg'" [alt]="event.title"><div><small>{{ event.categoryName }} · {{ event.startDatetime | date:'dd/MM/yyyy HH:mm' }}</small><h2>{{ event.title }}</h2><p>{{ event.location }} · {{ event.status }}</p></div>@if (event.status === 'DRAFT' || event.status === 'REJECTED') { <button type="button" class="review-button" (click)="editEvent(event)">Sửa</button><button type="button" class="review-button reject" (click)="deleteEvent(event)">Xóa</button> }</article> } @empty { <p>Bạn chưa tạo sự kiện nào.</p> }</div> }
+            @else { <div class="staff-list">@for (event of myEvents(); track event.id) { <article><img [src]="event.bannerImageUrl || '/event-placeholder.svg'" [alt]="event.title"><div><small>{{ event.categoryName }} · {{ event.startDatetime | date:'dd/MM/yyyy HH:mm' }}</small><h2>{{ event.title }}</h2><p>{{ event.location }} · {{ event.status }}</p></div><a class="review-button" [routerLink]="['/maker/events', event.id]">Xem chi tiết</a>@if (event.status === 'DRAFT' || event.status === 'REJECTED') { <button type="button" class="review-button" (click)="editEvent(event)">Sửa</button><button type="button" class="review-button reject" (click)="deleteEvent(event)">Xóa</button> }</article> } @empty { <p>Bạn chưa tạo sự kiện nào.</p> }</div> }
           } @else {
           @if (eventsLoading()) { <p role="status">Đang tải sự kiện…</p> }
           @else if (eventsError()) { <p role="alert">{{ eventsError() }}</p> }
@@ -54,7 +55,7 @@ interface DraftTicket {
         } @else if (tab() === 'review' && isChecker) {
           @if (reviewLoading()) { <p role="status">Đang tải hàng chờ duyệt…</p> }
           @else if (reviewError()) { <p role="alert">{{ reviewError() }}</p> }
-          @else { <div class="staff-list">@for (event of reviewEvents(); track event.id) { <article><img [src]="event.bannerImageUrl || '/event-placeholder.svg'" [alt]="event.title"><div><small>CHỜ DUYỆT · {{ event.startDatetime | date:'dd/MM/yyyy' }}</small><h2>{{ event.title }}</h2><p>{{ event.location }}</p></div><button type="button" class="review-button" [disabled]="reviewingId() === event.id" (click)="reviewEvent(event, true)">Duyệt</button><button type="button" class="review-button reject" [disabled]="reviewingId() === event.id" (click)="reviewEvent(event, false)">Từ chối</button></article> } @empty { <p>Không có sự kiện đang chờ duyệt.</p> }</div> }
+          @else { <div class="staff-list">@for (event of reviewEvents(); track event.id) { <article><img [src]="event.bannerImageUrl || '/event-placeholder.svg'" [alt]="event.title"><div><small>CHỜ DUYỆT · {{ event.startDatetime | date:'dd/MM/yyyy' }}</small><h2>{{ event.title }}</h2><p>{{ event.location }}</p></div><a class="review-button" [routerLink]="['/checker/events', event.id]">Xem hồ sơ</a><button type="button" class="review-button" [disabled]="reviewingId() === event.id" (click)="reviewEvent(event, true)">Duyệt</button><button type="button" class="review-button reject" [disabled]="reviewingId() === event.id" (click)="reviewEvent(event, false)">Từ chối</button></article> } @empty { <p>Không có sự kiện đang chờ duyệt.</p> }</div> }
         } @else if (tab() === 'categories') {
           @if (categoriesLoading()) { <p role="status">Đang tải danh mục…</p> }
           @else if (categoriesError()) { <p role="alert">{{ categoriesError() }}</p> }
@@ -98,6 +99,7 @@ export class StaffWorkspace implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly eventApi = inject(CustomerEventService);
   private readonly categoryApi = inject(CategoryApiService);
+  private readonly feedback = inject(UiFeedbackService);
   readonly isMaker = this.auth.hasAnyRole(['MAKER']);
   readonly isChecker = this.auth.hasAnyRole(['CHECKER']);
   readonly tab = signal<'events' | 'categories' | 'create' | 'review'>('events');
@@ -155,11 +157,11 @@ export class StaffWorkspace implements OnInit {
     this.createError.set(''); this.createMessage.set(''); this.tab.set('create');
   }
 
-  deleteEvent(event: MakerEvent): void {
-    if (!window.confirm(`Xóa bản nháp “${event.title}”?`)) return;
+  async deleteEvent(event: MakerEvent): Promise<void> {
+    if (!await this.feedback.confirm(`Xóa bản nháp “${event.title}”?`)) return;
     this.http.delete<ApiResponse<void>>(`${environment.apiUrl}/events/${event.id}`).subscribe({
-      next: () => this.myEvents.update(items => items.filter(item => item.id !== event.id)),
-      error: error => this.myEventsError.set(error.error?.message || 'Không xóa được sự kiện.'),
+      next: () => { this.myEvents.update(items => items.filter(item => item.id !== event.id)); this.feedback.notify('Đã xóa bản nháp.'); },
+      error: error => this.feedback.notify(error.error?.message || 'Không xóa được sự kiện.', 'error'),
     });
   }
 
@@ -181,13 +183,20 @@ export class StaffWorkspace implements OnInit {
     });
   }
 
-  reviewEvent(event: ReviewEvent, approved: boolean): void {
-    const comment = approved ? '' : window.prompt('Nhập lý do từ chối sự kiện:')?.trim();
+  async reviewEvent(event: ReviewEvent, approved: boolean): Promise<void> {
+    let comment = '';
+    if (!approved) {
+      const result = await this.feedback.openDialog({
+        title: 'Từ chối sự kiện', message: `Nhập lý do từ chối “${event.title}”.`, confirmLabel: 'Từ chối', danger: true,
+        fields: [{ name: 'comment', label: 'Lý do', type: 'textarea', required: true, maxLength: 1000 }],
+      });
+      comment = result?.values['comment']?.trim() ?? '';
+    }
     if (!approved && !comment) return;
     this.reviewingId.set(event.id);
     this.http.patch<ApiResponse<ReviewEvent>>(`${environment.apiUrl}/checker/events/${event.id}/${approved ? 'approve' : 'reject'}`, approved ? {} : { comment }).subscribe({
-      next: () => { this.loadReviewQueue(); this.reviewingId.set(''); },
-      error: error => { this.reviewError.set(error.error?.message || 'Không thể cập nhật kết quả duyệt.'); this.reviewingId.set(''); },
+      next: () => { this.loadReviewQueue(); this.reviewingId.set(''); this.feedback.notify(approved ? 'Đã duyệt sự kiện.' : 'Đã từ chối sự kiện.'); },
+      error: error => { this.feedback.notify(error.error?.message || 'Không thể cập nhật kết quả duyệt.', 'error'); this.reviewingId.set(''); },
     });
   }
 
@@ -299,32 +308,37 @@ export class StaffWorkspace implements OnInit {
     });
   }
 
-  editDraftTicket(ticket: DraftTicket): void {
+  async editDraftTicket(ticket: DraftTicket): Promise<void> {
     const draft = this.createdDraft();
     if (!draft) return;
-    const price = window.prompt('Giá vé mới (VND):', String(ticket.price));
-    if (price === null) return;
-    const quantityTotal = window.prompt('Tổng số vé mới:', String(ticket.quantityTotal));
-    if (quantityTotal === null) return;
-    const maxPerBooking = window.prompt('Tối đa mỗi đơn:', String(ticket.maxPerBooking ?? 10));
-    if (maxPerBooking === null) return;
+    const input = await this.feedback.openDialog({
+      title: 'Chỉnh sửa hạng vé', message: `Cập nhật “${ticket.ticketName}”.`, confirmLabel: 'Lưu thay đổi',
+      fields: [
+        { name: 'price', label: 'Giá vé (VND)', type: 'number', min: 0, value: ticket.price, required: true },
+        { name: 'quantityTotal', label: 'Tổng số vé', type: 'number', min: 1, value: ticket.quantityTotal, required: true },
+        { name: 'maxPerBooking', label: 'Tối đa mỗi đơn', type: 'number', min: 1, value: ticket.maxPerBooking ?? 10, required: true },
+      ],
+    });
+    if (!input?.confirmed) return;
+    const { price, quantityTotal, maxPerBooking } = input.values;
+    if (!price || !quantityTotal || !maxPerBooking) return;
     this.http.put<ApiResponse<DraftTicket>>(`${environment.apiUrl}/events/${draft.id}/tickets/${ticket.ticketID}`, {
       ticketName: ticket.ticketName,
       price: Number(price),
       quantityTotal: Number(quantityTotal),
       maxPerBooking: Number(maxPerBooking),
     }).subscribe({
-      next: response => { if (response.result) this.draftTickets.update(items => items.map(item => item.ticketID === ticket.ticketID ? response.result! : item)); },
-      error: error => this.createError.set(error.error?.message || 'Không cập nhật được hạng vé.'),
+      next: response => { if (response.result) this.draftTickets.update(items => items.map(item => item.ticketID === ticket.ticketID ? response.result! : item)); this.feedback.notify('Đã cập nhật hạng vé.'); },
+      error: error => this.feedback.notify(error.error?.message || 'Không cập nhật được hạng vé.', 'error'),
     });
   }
 
-  deleteDraftTicket(ticket: DraftTicket): void {
+  async deleteDraftTicket(ticket: DraftTicket): Promise<void> {
     const draft = this.createdDraft();
-    if (!draft || !window.confirm(`Xóa hạng vé “${ticket.ticketName}”?`)) return;
+    if (!draft || !await this.feedback.confirm(`Xóa hạng vé “${ticket.ticketName}”?`)) return;
     this.http.delete<ApiResponse<DraftTicket>>(`${environment.apiUrl}/events/${draft.id}/tickets/${ticket.ticketID}`).subscribe({
-      next: () => this.draftTickets.update(items => items.filter(item => item.ticketID !== ticket.ticketID)),
-      error: error => this.createError.set(error.error?.message || 'Không xóa được hạng vé.'),
+      next: () => { this.draftTickets.update(items => items.filter(item => item.ticketID !== ticket.ticketID)); this.feedback.notify('Đã xóa hạng vé.'); },
+      error: error => this.feedback.notify(error.error?.message || 'Không xóa được hạng vé.', 'error'),
     });
   }
 

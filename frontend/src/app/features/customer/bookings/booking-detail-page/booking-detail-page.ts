@@ -9,6 +9,7 @@ import {
   RefundRequestDto,
 } from '../../data-access/customer-booking.service';
 import { formatCustomerPrice } from '../../shared/customer-format';
+import { UiFeedbackService } from '../../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-booking-detail-page',
@@ -18,6 +19,7 @@ import { formatCustomerPrice } from '../../shared/customer-format';
 export class BookingDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly bookingService = inject(CustomerBookingService);
+  private readonly feedback = inject(UiFeedbackService);
   readonly booking = signal<BookingDetailDto | null>(null);
   readonly issuedTickets = signal<IssuedTicketDto[]>([]);
   readonly refund = signal<RefundRequestDto | null>(null);
@@ -106,10 +108,15 @@ export class BookingDetailPage {
     });
   }
 
-  cancelPending(): void {
+  async cancelPending(): Promise<void> {
     const b = this.booking();
     if (!b || this.processing()) return;
-    const reason = window.prompt('Nhập lý do hủy đơn (có thể bỏ trống):') ?? '';
+    const input = await this.feedback.openDialog({
+      title: 'Hủy đơn đặt vé', message: 'Bạn có thể ghi lý do hủy để chúng tôi cải thiện dịch vụ.', confirmLabel: 'Hủy đơn', danger: true,
+      fields: [{ name: 'reason', label: 'Lý do hủy (không bắt buộc)', type: 'textarea', maxLength: 1000 }],
+    });
+    if (!input?.confirmed) return;
+    const reason = input.values['reason'] ?? '';
     this.processing.set(true);
     this.actionError.set('');
     this.actionMessage.set('');
@@ -117,10 +124,12 @@ export class BookingDetailPage {
       next: res => {
         if (res.result) this.booking.set(res.result);
         this.actionMessage.set('Đã hủy đơn đặt vé và giải phóng vé đang giữ.');
+        this.feedback.notify('Đã hủy đơn đặt vé.');
         this.processing.set(false);
       },
       error: err => {
         this.actionError.set(err.error?.message || 'Không thể hủy đơn đặt vé.');
+        this.feedback.notify(this.actionError(), 'error');
         this.processing.set(false);
       },
     });

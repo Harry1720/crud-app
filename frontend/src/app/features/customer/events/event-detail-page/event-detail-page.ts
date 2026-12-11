@@ -4,8 +4,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CustomerEvent } from '../../models/customer.models';
 import { CustomerEventService, EventGalleryImage } from '../../data-access/customer-event.service';
 import { formatCustomerPrice } from '../../shared/customer-format';
+import { ImagePreview } from '../../../../shared/image-preview/image-preview';
 
-@Component({ selector: 'app-event-detail-page', imports: [CommonModule, RouterLink], templateUrl: './event-detail-page.html' })
+@Component({ selector: 'app-event-detail-page', imports: [CommonModule, RouterLink, ImagePreview], templateUrl: './event-detail-page.html' })
 export class EventDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly eventService = inject(CustomerEventService);

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
 import { RefundReviewItem, RefundReviewService } from '../../core/services/refund-review.service';
+import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-refund-queue-page',
@@ -27,6 +28,7 @@ import { RefundReviewItem, RefundReviewService } from '../../core/services/refun
 export class RefundQueuePage implements OnInit {
   private readonly reviewService = inject(RefundReviewService);
   private readonly auth = inject(AuthService);
+  private readonly feedback = inject(UiFeedbackService);
   readonly isAdmin = this.auth.hasAnyRole(['ADMIN']);
   readonly items = signal<RefundReviewItem[]>([]);
   readonly loading = signal(false);
@@ -45,13 +47,21 @@ export class RefundQueuePage implements OnInit {
     });
   }
 
-  approve(item: RefundReviewItem): void {
-    const comment = window.prompt('Ghi chú duyệt (không bắt buộc):') ?? '';
-    this.run(item, this.reviewService.approve(item.id, comment.trim()), 'Đã duyệt yêu cầu hoàn vé.');
+  async approve(item: RefundReviewItem): Promise<void> {
+    const input = await this.feedback.openDialog({
+      title: 'Duyệt yêu cầu hoàn vé', message: `Xác nhận duyệt yêu cầu ${item.bookingCode}.`, confirmLabel: 'Duyệt',
+      fields: [{ name: 'comment', label: 'Ghi chú (không bắt buộc)', type: 'textarea', maxLength: 1000 }],
+    });
+    if (!input?.confirmed) return;
+    this.run(item, this.reviewService.approve(item.id, (input.values['comment'] ?? '').trim()), 'Đã duyệt yêu cầu hoàn vé.');
   }
 
-  reject(item: RefundReviewItem): void {
-    const reason = window.prompt('Nhập lý do từ chối:')?.trim();
+  async reject(item: RefundReviewItem): Promise<void> {
+    const input = await this.feedback.openDialog({
+      title: 'Từ chối yêu cầu hoàn vé', message: `Nhập lý do từ chối yêu cầu ${item.bookingCode}.`, confirmLabel: 'Từ chối', danger: true,
+      fields: [{ name: 'reason', label: 'Lý do từ chối', type: 'textarea', required: true, maxLength: 1000 }],
+    });
+    const reason = input?.values['reason']?.trim();
     if (!reason) return;
     this.run(item, this.reviewService.reject(item.id, reason), 'Đã từ chối yêu cầu hoàn vé.');
   }
@@ -61,8 +71,8 @@ export class RefundQueuePage implements OnInit {
     this.error.set('');
     this.message.set('');
     request.subscribe({
-      next: () => { this.message.set(success); this.processingId.set(''); this.load(); },
-      error: err => { this.error.set(err.error?.message || 'Không thể xử lý yêu cầu refund.'); this.processingId.set(''); },
+      next: () => { this.message.set(success); this.feedback.notify(success); this.processingId.set(''); this.load(); },
+      error: err => { this.error.set(err.error?.message || 'Không thể xử lý yêu cầu refund.'); this.feedback.notify(this.error(), 'error'); this.processingId.set(''); },
     });
   }
 }

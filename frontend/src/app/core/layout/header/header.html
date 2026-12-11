@@ -54,6 +54,7 @@
               <button role="menuitem" type="button" (click)="logout()">Đăng xuất</button>
             } @else {
               <a role="menuitem" routerLink="/login" (click)="closeAccountMenu()">Đăng nhập</a>
+              <a role="menuitem" routerLink="/forgot-password" (click)="closeAccountMenu()">Quên mật khẩu</a>
               <a role="menuitem" routerLink="/signup" (click)="closeAccountMenu()">Tạo tài khoản</a>
             }
           </div>

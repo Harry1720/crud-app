@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Category, CategoryRequest } from '../../../core/models';
 import { CategoryApiService } from '../../../core/services/category-api.service';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
 /**
  * Các phương thức:
@@ -26,6 +27,7 @@ export class CategoryManagement implements OnInit {
   //readonly: Không được gán lại biến sau khi khởi tạo.
   
   private readonly categoryApiService = inject(CategoryApiService);
+  private readonly feedback = inject(UiFeedbackService);
   
   //===========================================================
   //Signal là một cơ chế quản lý trạng thái (state management) trong Angular. Khi giá trị Signal thay đổi, Angular có thể nhận biết sự thay đổi đó và cập nhật giao diện ở những nơi đang sử dụng Signal.
@@ -310,10 +312,8 @@ export class CategoryManagement implements OnInit {
   }
 
   //=========================================================
-  softDeleteCategory(categoryId: number): void {
-    if (!window.confirm('Xóa danh mục này? Danh mục sẽ được ẩn khỏi các lựa chọn mới.')) return;
-    //Sửa thành bảng thông báo sau
-
+  async softDeleteCategory(categoryId: number): Promise<void> {
+    if (!await this.feedback.confirm('Xóa danh mục này? Danh mục sẽ được ẩn khỏi các lựa chọn mới.')) return;
     this.categoryApiService.softDeleteCategory(categoryId).subscribe({
       next: (response) => {
         if (!response.result){
