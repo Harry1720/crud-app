@@ -19,22 +19,13 @@ import { AdminEventDetail } from './features/admin/admin-events/admin-event-deta
 import { AdminEventList } from './features/admin/admin-events/admin-event-list';
 import { CategoryManagement } from './features/admin/admin-categories/category-management';
 import { authGuard, roleGuard } from './core/guards/auth.guard';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { StaffWorkspace } from './features/staff/staff-workspace';
 import { RefundQueuePage } from './features/staff/refund-queue-page';
 import { AdminReportPage } from './features/admin/admin-reports/admin-report-page';
 import { StaffEventDetailPage } from './features/staff/staff-event-detail-page';
-
-@Component({
-    standalone: true,
-    template: '<main class="access-denied"><h1>Đang mở trang khôi phục mật khẩu</h1><p>Vui lòng chờ Keycloak…</p></main>',
-})
-class ForgotPasswordPage implements OnInit {
-    private readonly auth = inject(AuthService);
-    ngOnInit(): void { this.auth.resetPassword(); }
-}
 
 @Component({
     standalone: true,
@@ -68,7 +59,6 @@ export const routes: Routes = [
             { path: 'notifications', component: NotificationListPage, canActivate: [authGuard] },
             { path: 'signup', component: SignupForm },
             { path: 'login', component: LoginForm },
-            { path: 'forgot-password', component: ForgotPasswordPage },
             { path: 'forbidden', component: ForbiddenPage },
             { path: 'session-expired', component: SessionExpiredPage },
         ]
