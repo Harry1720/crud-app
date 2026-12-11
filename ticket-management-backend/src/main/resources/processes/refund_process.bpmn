@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_RefundProcess"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="Camunda Modeler"
+                  exporterVersion="5.54.0">
+  <bpmn:process id="refund_process" name="Booking Refund Process" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:startEvent id="StartEvent_Refund" name="Request Refund">
+      <bpmn:outgoing>Flow_StartToPending</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="Activity_SetRefundPending" name="Set REFUND_PENDING" camunda:delegateExpression="${setRefundPendingDelegate}">
+      <bpmn:incoming>Flow_StartToPending</bpmn:incoming>
+      <bpmn:outgoing>Flow_PendingToCsReview</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_StartToPending" sourceRef="StartEvent_Refund" targetRef="Activity_SetRefundPending" />
+
+    <bpmn:userTask id="Activity_CsReview" name="Checker Review Refund" camunda:candidateGroups="CHECKER">
+      <bpmn:incoming>Flow_PendingToCsReview</bpmn:incoming>
+      <bpmn:outgoing>Flow_CsReviewToGateway</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_PendingToCsReview" sourceRef="Activity_SetRefundPending" targetRef="Activity_CsReview" />
+
+    <bpmn:exclusiveGateway id="Gateway_CsDecision" name="CS Approved?" default="Flow_CsReject">
+      <bpmn:incoming>Flow_CsReviewToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_CsApprove</bpmn:outgoing>
+      <bpmn:outgoing>Flow_CsReject</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_CsReviewToGateway" sourceRef="Activity_CsReview" targetRef="Gateway_CsDecision" />
+
+    <bpmn:serviceTask id="Activity_MoveToAccounting" name="Move to Accounting" camunda:delegateExpression="${moveRefundToAccountingDelegate}">
+      <bpmn:incoming>Flow_CsApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_MoveToAccountingTask</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_CsApprove" name="Approve" sourceRef="Gateway_CsDecision" targetRef="Activity_MoveToAccounting">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${csApproved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:userTask id="Activity_AccountingReview" name="Admin Accounting Refund" camunda:candidateGroups="ADMIN">
+      <bpmn:incoming>Flow_MoveToAccountingTask</bpmn:incoming>
+      <bpmn:outgoing>Flow_AccountingToGateway</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_MoveToAccountingTask" sourceRef="Activity_MoveToAccounting" targetRef="Activity_AccountingReview" />
+
+    <bpmn:exclusiveGateway id="Gateway_AccountingDecision" name="Accounting Approved?" default="Flow_AccountingReject">
+      <bpmn:incoming>Flow_AccountingToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_AccountingApprove</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AccountingReject</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_AccountingToGateway" sourceRef="Activity_AccountingReview" targetRef="Gateway_AccountingDecision" />
+
+    <bpmn:serviceTask id="Activity_CompleteRefund" name="Complete Mock Refund" camunda:delegateExpression="${completeRefundDelegate}">
+      <bpmn:incoming>Flow_AccountingApprove</bpmn:incoming>
+      <bpmn:outgoing>Flow_CompleteToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_AccountingApprove" name="Approve" sourceRef="Gateway_AccountingDecision" targetRef="Activity_CompleteRefund">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${accountingApproved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:serviceTask id="Activity_RejectRefund" name="Reject Refund" camunda:delegateExpression="${rejectRefundDelegate}">
+      <bpmn:incoming>Flow_CsReject</bpmn:incoming>
+      <bpmn:incoming>Flow_AccountingReject</bpmn:incoming>
+      <bpmn:outgoing>Flow_RejectToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_CsReject" name="Reject" sourceRef="Gateway_CsDecision" targetRef="Activity_RejectRefund" />
+    <bpmn:sequenceFlow id="Flow_AccountingReject" name="Reject" sourceRef="Gateway_AccountingDecision" targetRef="Activity_RejectRefund" />
+
+    <bpmn:endEvent id="EndEvent_Refunded" name="Refund Completed">
+      <bpmn:incoming>Flow_CompleteToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_CompleteToEnd" sourceRef="Activity_CompleteRefund" targetRef="EndEvent_Refunded" />
+
+    <bpmn:endEvent id="EndEvent_Rejected" name="Refund Rejected">
+      <bpmn:incoming>Flow_RejectToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_RejectToEnd" sourceRef="Activity_RejectRefund" targetRef="EndEvent_Rejected" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Refund">
+    <bpmndi:BPMNPlane id="BPMNPlane_Refund" bpmnElement="refund_process">
+      <bpmndi:BPMNShape id="StartEvent_Refund_di" bpmnElement="StartEvent_Refund">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_SetRefundPending_di" bpmnElement="Activity_SetRefundPending">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_CsReview_di" bpmnElement="Activity_CsReview">
+        <dc:Bounds x="390" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_CsDecision_di" bpmnElement="Gateway_CsDecision" isMarkerVisible="true">
+        <dc:Bounds x="545" y="95" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_MoveToAccounting_di" bpmnElement="Activity_MoveToAccounting">
+        <dc:Bounds x="650" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_AccountingReview_di" bpmnElement="Activity_AccountingReview">
+        <dc:Bounds x="800" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AccountingDecision_di" bpmnElement="Gateway_AccountingDecision" isMarkerVisible="true">
+        <dc:Bounds x="955" y="95" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_CompleteRefund_di" bpmnElement="Activity_CompleteRefund">
+        <dc:Bounds x="1060" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Refunded_di" bpmnElement="EndEvent_Refunded">
+        <dc:Bounds x="1212" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_RejectRefund_di" bpmnElement="Activity_RejectRefund">
+        <dc:Bounds x="740" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Rejected_di" bpmnElement="EndEvent_Rejected">
+        <dc:Bounds x="902" y="252" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_StartToPending_di" bpmnElement="Flow_StartToPending">
+        <di:waypoint x="188" y="120" /><di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PendingToCsReview_di" bpmnElement="Flow_PendingToCsReview">
+        <di:waypoint x="340" y="120" /><di:waypoint x="390" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CsReviewToGateway_di" bpmnElement="Flow_CsReviewToGateway">
+        <di:waypoint x="490" y="120" /><di:waypoint x="545" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CsApprove_di" bpmnElement="Flow_CsApprove">
+        <di:waypoint x="595" y="120" /><di:waypoint x="650" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MoveToAccountingTask_di" bpmnElement="Flow_MoveToAccountingTask">
+        <di:waypoint x="750" y="120" /><di:waypoint x="800" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccountingToGateway_di" bpmnElement="Flow_AccountingToGateway">
+        <di:waypoint x="900" y="120" /><di:waypoint x="955" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccountingApprove_di" bpmnElement="Flow_AccountingApprove">
+        <di:waypoint x="1005" y="120" /><di:waypoint x="1060" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CompleteToEnd_di" bpmnElement="Flow_CompleteToEnd">
+        <di:waypoint x="1160" y="120" /><di:waypoint x="1212" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CsReject_di" bpmnElement="Flow_CsReject">
+        <di:waypoint x="570" y="145" /><di:waypoint x="570" y="270" /><di:waypoint x="740" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AccountingReject_di" bpmnElement="Flow_AccountingReject">
+        <di:waypoint x="980" y="145" /><di:waypoint x="980" y="270" /><di:waypoint x="840" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RejectToEnd_di" bpmnElement="Flow_RejectToEnd">
+        <di:waypoint x="840" y="270" /><di:waypoint x="902" y="270" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

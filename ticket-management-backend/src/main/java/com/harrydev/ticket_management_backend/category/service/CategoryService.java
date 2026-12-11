@@ -4,6 +4,7 @@ import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.harrydev.ticket_management_backend.category.dto.request.CategoryRequestDTO;
 import com.harrydev.ticket_management_backend.category.dto.response.CategoryResponseDTO;
+import com.harrydev.ticket_management_backend.category.dto.response.CategoryImportResultDTO;
 import com.harrydev.ticket_management_backend.category.entity.Category;
 import com.harrydev.ticket_management_backend.category.entity.CategoryStatus;
 import com.harrydev.ticket_management_backend.category.mapper.CategoryMapper;
@@ -19,12 +20,22 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 
 import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +46,105 @@ public class CategoryService {
     CategoryRepository categoryRepository;
     CategoryMapper categoryMapper;
     Cloudinary cloudinary;
+
+    private record ImportedCategory(String name, String description, int rowNumber) {}
+
+    /** Validate the entire workbook before inserting any category. Columns: name, description. */
+    @Transactional
+    public CategoryImportResultDTO importCategories(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return importFailure(List.of("File Excel đang trống."));
+        }
+        if (file.getSize() > 5 * 1024 * 1024) {
+            return importFailure(List.of("File không được lớn hơn 5 MB."));
+        }
+        String filename = file.getOriginalFilename();
+        if (filename == null || !filename.toLowerCase(Locale.ROOT).endsWith(".xlsx")) {
+            return importFailure(List.of("Chỉ chấp nhận file .xlsx."));
+        }
+
+        List<String> errors = new ArrayList<>();
+        List<ImportedCategory> rows = new ArrayList<>();
+        DataFormatter formatter = new DataFormatter(Locale.ROOT);
+        try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
+            if (workbook.getNumberOfSheets() == 0) {
+                return importFailure(List.of("Workbook không có sheet nào."));
+            }
+            Sheet sheet = workbook.getSheetAt(0);
+            Row header = sheet.getRow(0);
+            int nameColumn = findColumn(header, formatter, "name", "tên", "ten");
+            int descriptionColumn = findColumn(header, formatter, "description", "mô tả", "mo ta");
+            if (nameColumn < 0) {
+                return importFailure(List.of("Dòng đầu phải có cột name (hoặc tên)."));
+            }
+
+            Set<String> namesInFile = new HashSet<>();
+            for (int index = 1; index <= sheet.getLastRowNum(); index++) {
+                Row row = sheet.getRow(index);
+                if (row == null) continue;
+                String name = cellText(row.getCell(nameColumn), formatter).trim();
+                String description = descriptionColumn >= 0
+                        ? cellText(row.getCell(descriptionColumn), formatter).trim()
+                        : "";
+                if (name.isEmpty() && description.isEmpty()) continue;
+                int rowNumber = index + 1;
+                if (name.isEmpty()) {
+                    errors.add("Dòng " + rowNumber + ": thiếu tên danh mục.");
+                    continue;
+                }
+                if (name.length() > 100) {
+                    errors.add("Dòng " + rowNumber + ": tên danh mục vượt quá 100 ký tự.");
+                    continue;
+                }
+                String normalized = name.toLowerCase(Locale.ROOT);
+                if (!namesInFile.add(normalized)) {
+                    errors.add("Dòng " + rowNumber + ": tên danh mục bị trùng trong file.");
+                    continue;
+                }
+                if (categoryRepository.existsByNameIgnoreCase(name)) {
+                    errors.add("Dòng " + rowNumber + ": danh mục '" + name + "' đã tồn tại.");
+                    continue;
+                }
+                rows.add(new ImportedCategory(name, description, rowNumber));
+            }
+        } catch (Exception exception) {
+            return importFailure(List.of("Không đọc được workbook .xlsx hợp lệ."));
+        }
+
+        if (rows.isEmpty() && errors.isEmpty()) {
+            errors.add("File không có dòng danh mục nào để nhập.");
+        }
+        if (!errors.isEmpty()) return importFailure(errors);
+
+        List<Category> categories = rows.stream().map(row -> {
+            Category category = new Category();
+            category.setName(row.name());
+            category.setDescription(row.description());
+            category.setStatus(CategoryStatus.ACTIVE);
+            return category;
+        }).toList();
+        categoryRepository.saveAll(categories);
+        return CategoryImportResultDTO.builder().importedCount(categories.size()).errors(List.of()).build();
+    }
+
+    private int findColumn(Row header, DataFormatter formatter, String... acceptedNames) {
+        if (header == null) return -1;
+        for (Cell cell : header) {
+            String value = formatter.formatCellValue(cell).trim().toLowerCase(Locale.ROOT);
+            for (String accepted : acceptedNames) {
+                if (accepted.equals(value)) return cell.getColumnIndex();
+            }
+        }
+        return -1;
+    }
+
+    private String cellText(Cell cell, DataFormatter formatter) {
+        return cell == null ? "" : formatter.formatCellValue(cell);
+    }
+
+    private CategoryImportResultDTO importFailure(List<String> errors) {
+        return CategoryImportResultDTO.builder().importedCount(0).errors(errors).build();
+    }
 
     /**
      * Trả về category đang hoạt động và chưa bị xóa mềm cho các luồng xem/chọn/lọc

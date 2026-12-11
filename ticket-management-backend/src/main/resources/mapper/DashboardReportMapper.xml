@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harrydev.ticket_management_backend.report.mapper.DashboardReportMapper">
+
+    <select id="getDashboardSummary" resultType="com.harrydev.ticket_management_backend.report.dto.DashboardSummaryDTO">
+        SELECT
+            (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL) AS total_events,
+            (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND status = 'PUBLISHED') AS published_events,
+            (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND status = 'PENDING_APPROVAL') AS pending_approval_events,
+            (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND status = 'CANCELLED') AS cancelled_events,
+            (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND status = 'COMPLETED') AS completed_events,
+            (SELECT COUNT(*) FROM users WHERE delete_at IS NULL) AS total_users,
+            (SELECT COUNT(*) FROM users WHERE delete_at IS NULL AND status = 'ACTIVE') AS active_users,
+            (SELECT COUNT(*) FROM bookings) AS total_bookings,
+            (SELECT COUNT(*) FROM bookings WHERE status IN ('CONFIRMED', 'COMPLETED')) AS confirmed_bookings,
+            (SELECT COUNT(*) FROM bookings WHERE status = 'PENDING') AS pending_bookings,
+            (SELECT COUNT(*) FROM bookings WHERE status = 'REFUNDED') AS refunded_bookings,
+            (SELECT COALESCE(SUM(quantity_sold), 0) FROM ticket WHERE deleted_at IS NULL) AS total_tickets_sold,
+            (SELECT COUNT(*) FROM refund_requests WHERE status IN ('PENDING_REVIEW', 'PENDING_ACCOUNTING')) AS pending_refunds,
+            (SELECT COALESCE(SUM(total_amount), 0) FROM bookings WHERE status IN ('CONFIRMED', 'COMPLETED')) AS total_revenue
+    </select>
+
+    <select id="getTotalRevenue" resultType="long">
+        SELECT COALESCE(SUM(total_amount), 0)
+        FROM bookings
+        WHERE status IN ('CONFIRMED', 'COMPLETED')
+    </select>
+
+    <select id="getTotalRefundedAmount" resultType="long">
+        SELECT COALESCE(SUM(refund_amount), 0)
+        FROM refund_requests
+        WHERE status = 'REFUNDED'
+    </select>
+
+    <select id="getRevenueByEvent" resultType="com.harrydev.ticket_management_backend.report.dto.RevenueByEventDTO">
+        SELECT
+            e.id AS event_id,
+            e.title AS event_title,
+            c.name AS category_name,
+            COALESCE((SELECT COUNT(*) FROM bookings b WHERE b.event_id = e.id AND b.status IN ('CONFIRMED', 'COMPLETED')), 0) AS booking_count,
+            COALESCE((SELECT SUM(t.quantity_sold) FROM ticket t WHERE t.event_id = e.id AND t.deleted_at IS NULL), 0) AS tickets_sold,
+            COALESCE((SELECT SUM(b.total_amount) FROM bookings b WHERE b.event_id = e.id AND b.status IN ('CONFIRMED', 'COMPLETED')), 0) AS revenue
+        FROM events e
+        JOIN categories c ON c.id = e.category_id
+        WHERE e.deleted_at IS NULL
+        ORDER BY revenue DESC, e.title ASC
+    </select>
+
+    <select id="getRevenueByMonth" resultType="com.harrydev.ticket_management_backend.report.dto.RevenueByMonthDTO">
+        SELECT
+            TO_CHAR(COALESCE(paid_at, created_at), 'YYYY-MM') AS month,
+            COUNT(*) AS booking_count,
+            COALESCE(SUM(total_amount), 0) AS revenue
+        FROM bookings
+        WHERE status IN ('CONFIRMED', 'COMPLETED')
+        GROUP BY TO_CHAR(COALESCE(paid_at, created_at), 'YYYY-MM')
+        ORDER BY month DESC
+        LIMIT 12
+    </select>
+
+    <select id="getEventReport" resultType="com.harrydev.ticket_management_backend.report.dto.EventReportRowDTO">
+        SELECT
+            e.id AS event_id,
+            e.title,
+            c.name AS category_name,
+            TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS organizer_name,
+            e.location,
+            e.status,
+            COALESCE(e.capacity, 0) AS capacity,
+            COALESCE((SELECT SUM(t.quantity_sold) FROM ticket t WHERE t.event_id = e.id AND t.deleted_at IS NULL), 0) AS tickets_sold,
+            COALESCE((SELECT SUM(b.total_amount) FROM bookings b WHERE b.event_id = e.id AND b.status IN ('CONFIRMED', 'COMPLETED')), 0) AS revenue,
+            e.start_datetime
+        FROM events e
+        JOIN categories c ON c.id = e.category_id
+        JOIN users u ON u.id = e.organizer_id
+        WHERE e.deleted_at IS NULL
+        <if test="status != null and status != ''">
+            AND e.status = #{status}
+        </if>
+        ORDER BY e.created_at DESC
+    </select>
+
+    <select id="getBookingReport" resultType="com.harrydev.ticket_management_backend.report.dto.BookingReportRowDTO">
+        SELECT
+            b.id AS booking_id,
+            b.booking_code,
+            TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS customer_name,
+            u.email AS customer_email,
+            e.title AS event_title,
+            b.total_amount,
+            b.payment_method,
+            b.status,
+            b.paid_at,
+            b.created_at
+        FROM bookings b
+        JOIN users u ON u.id = b.user_id
+        JOIN events e ON e.id = b.event_id
+        <where>
+            <if test="status != null and status != ''">
+                b.status = #{status}
+            </if>
+        </where>
+        ORDER BY b.created_at DESC
+    </select>
+
+</mapper>

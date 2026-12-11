@@ -5,9 +5,13 @@
       <h1>Danh mục event</h1>
       <p>Quản lý danh mục hiển thị trong khu vực khám phá.</p>
     </div>
-    <button class="admin-cta" type="button" (click)="openCategory()">
-      <span>＋</span> Thêm danh mục
-    </button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <label class="admin-secondary" [class.disabled]="importing()" style="display:inline-flex;align-items:center;cursor:pointer">
+        {{ importing() ? 'Đang nhập…' : 'Nhập Excel (.xlsx)' }}
+        <input type="file" accept=".xlsx" hidden [disabled]="importing()" (change)="importCategories($event)" />
+      </label>
+      <button class="admin-cta" type="button" (click)="openCategory()"><span>＋</span> Thêm danh mục</button>
+    </div>
   </header>
 
   <!-- Banner thống kê -->
@@ -22,6 +26,12 @@
   </div>
 
   <section class="admin-panel category-management">
+    @if (importErrors().length) {
+      <div class="category-state-card category-state-error" role="alert">
+        <b>File chưa được nhập</b>
+        @for (error of importErrors(); track $index) { <p>{{ error }}</p> }
+      </div>
+    }
     <div class="panel-heading">
       <div>
         <h2>Tất cả danh mục</h2>

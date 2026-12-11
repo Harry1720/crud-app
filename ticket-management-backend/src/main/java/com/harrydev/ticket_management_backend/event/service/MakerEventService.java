@@ -94,18 +94,28 @@ public class MakerEventService {
         Event event = eventRepository.findActiveByIdForUpdate(id)
                 .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
         ensureOwner(event, organizer);
-        ensureStatus(event, EventStatus.DRAFT, EventStatus.REJECTED);
+        ensureStatus(event, EventStatus.DRAFT, EventStatus.REJECTED, EventStatus.PUBLISHED);
+        if (event.getStatus() == EventStatus.PUBLISHED
+                && event.getStartDatetime() != null
+                && !event.getStartDatetime().isAfter(OffsetDateTime.now())) {
+            throw new AppException(ErrorCode.EVENT_NOT_EDITABLE);
+        }
         Integer requestedCapacity = request.getCapacity();
         if (requestedCapacity != null
                 && ticketRepository.sumAllocatedCapacityByEventId(event.getId()) > requestedCapacity) {
             throw new AppException(ErrorCode.EVENT_TICKET_CAPACITY_EXCEEDED);
         }
-        boolean wasRejected = event.getStatus() == EventStatus.REJECTED;
+        boolean needsReapproval = event.getStatus() == EventStatus.REJECTED
+                || event.getStatus() == EventStatus.PUBLISHED;
+        String previousBannerUrl = event.getBannerImageUrl();
 
         eventMapper.applyRequestToEvent(request, event);
+        if (request.getBannerImageUrl() == null || request.getBannerImageUrl().isBlank()) {
+            event.setBannerImageUrl(previousBannerUrl);
+        }
         event.setTitle(request.getTitle().trim());
         event.setCategory(findActiveCategory(request.getCategoryId()));
-        if (wasRejected) {
+        if (needsReapproval) {
             event.setStatus(EventStatus.DRAFT);
         }
         return eventMapper.toEventResponse(eventRepository.save(event));

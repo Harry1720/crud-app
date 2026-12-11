@@ -10,7 +10,7 @@ export interface CustomerEvent {
   image: string;
   badge?: string;
   description: string;
-  tickets: { name: string; description: string; price: number; remaining: number }[];
+  tickets: { id?: string; name: string; description: string; price: number; remaining: number; maxPerBooking?: number }[];
 }
 
 export interface CustomerCategory {
@@ -35,7 +35,7 @@ export interface CustomerProfile {
 }
 
 export interface CustomerNotification {
-  id: number;
+  id: string;
   type: string;
   icon: string;
   title: string;
@@ -48,6 +48,13 @@ export interface CustomerNotification {
 
 export interface CustomerBooking {
   id: string;
+  bookingCode?: string;
+  rawStatus?: string;
+  totalAmount?: number;
+  expiresAt?: string;
+  paidAt?: string | null;
+  paymentMethod?: string | null;
+  cancelReason?: string | null;
   event: CustomerEvent;
   ticket: string;
   quantity: number;

@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EventCard } from '../../../../core/models';
+import { Category, EventCard } from '../../../../core/models';
+import { CategoryApiService } from '../../../../core/services/category-api.service';
 import { CustomerEventService } from '../../data-access/customer-event.service';
 
 @Component({
@@ -8,11 +9,17 @@ import { CustomerEventService } from '../../data-access/customer-event.service';
 })
 export class HomePage implements OnInit {
   private readonly eventService = inject(CustomerEventService);
-  readonly categories = [
-    { name: 'Âm nhạc', icon: '♫', tone: 'music' }, { name: 'Nghệ thuật', icon: '✳', tone: 'art' },
-    { name: 'Ẩm thực', icon: '◉', tone: 'food' }, { name: 'Hội thảo', icon: '▤', tone: 'talks' },
-    { name: 'Ngoài trời', icon: '☼', tone: 'outdoor' },
-  ];
+  private readonly categoryApi = inject(CategoryApiService);
+  private readonly tones = ['music', 'art', 'food', 'talks', 'outdoor'];
+  readonly rawCategories = signal<Category[]>([]);
+  readonly categories = computed(() =>
+    this.rawCategories().map((category, index) => ({
+      id: category.id,
+      name: category.name,
+      icon: this.categoryIcon(category.name),
+      tone: this.tones[index % this.tones.length],
+    })),
+  );
   readonly selectedCategory = signal('Tất cả');
   readonly searchTerm = signal('');
   readonly events = computed<EventCard[]>(() => this.eventService.events().map((event, index) => {
@@ -35,10 +42,25 @@ export class HomePage implements OnInit {
       && (!query || `${event.title} ${event.category} ${event.venue} ${event.city}`.toLocaleLowerCase('vi').includes(query)));
   });
 
-  ngOnInit(): void { this.eventService.loadEvents(); }
+  ngOnInit(): void {
+    this.eventService.loadEvents();
+    this.categoryApi.getActiveCategories().subscribe({
+      next: cats => this.rawCategories.set(cats),
+      error: () => this.rawCategories.set([]),
+    });
+  }
   selectCategory(category: string): void {
     this.selectedCategory.set(category);
     document.getElementById('events')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   updateSearch(event: Event): void { this.searchTerm.set((event.target as HTMLInputElement).value); }
+  private categoryIcon(name: string): string {
+    const lower = name.toLocaleLowerCase('vi');
+    if (lower.includes('âm nhạc')) return '♫';
+    if (lower.includes('nghệ thuật')) return '✳';
+    if (lower.includes('ẩm thực')) return '◉';
+    if (lower.includes('hội thảo') || lower.includes('workshop')) return '▤';
+    if (lower.includes('thể thao')) return '⚽';
+    return '☼';
+  }
 }

@@ -1,11 +1,56 @@
 <section class="admin-page">
   <div class="admin-breadcrumb"><a routerLink="/admin/events">Sự kiện</a><span>/</span><b>Chi tiết</b></div>
   @if (loading()) { <p role="status">Đang tải thông tin sự kiện…</p> }
-  @else if (error()) { <p role="alert">{{ error() }}</p> }
+  @else if (error() && !currentEvent()) { <p role="alert">{{ error() }}</p> }
   @else if (currentEvent(); as event) {
     <header class="admin-page-header detail-admin-header"><div><span class="admin-kicker">{{ event.category }} · {{ event.date }}</span><h1>{{ event.title }}</h1><p>{{ event.venue }}</p></div><span [class]="'status-pill ' + event.status.toLowerCase()">{{ statusLabel(event.status) }}</span></header>
-    <div class="admin-event-detail-grid"><div class="admin-detail-primary"><div class="detail-admin-cover"><img [src]="event.image" [alt]="event.title" /></div><section class="admin-panel"><div class="panel-heading"><div><h2>Tổng quan sự kiện</h2><p>{{ event.description || 'Chưa có mô tả.' }}</p></div></div><div class="detail-metrics"><div><small>Sức chứa</small><b>{{ event.capacity }}</b></div><div><small>Hạng vé</small><b>{{ event.tickets.length }}</b></div></div>@if (event.reason) { <div class="cancel-reason-box"><b>Lý do hủy</b><p>{{ event.reason }}</p></div> }</section></div>
-      <aside class="admin-panel ticket-admin-panel"><div class="panel-heading"><div><h2>Hạng vé</h2><p>Số liệu hiện tại từ API vé</p></div></div>@for (ticket of event.tickets; track ticket.ticketID) { <article class="admin-ticket-row"><div><b>{{ ticket.ticketName }}</b><small>{{ ticket.quantitySold }} đã bán · {{ ticket.quantityHeld }} đang giữ / {{ ticket.quantityTotal }}</small><div class="ticket-progress"><i [style.width.%]="ticket.quantityTotal ? (ticket.quantitySold / ticket.quantityTotal) * 100 : 0"></i></div></div><strong>{{ formatPrice(ticket.price) }}</strong></article> } @empty { <p class="readonly-note">Chưa có hạng vé.</p> }<p class="readonly-note ticket-readonly">Chỉ xem. Không có thao tác sửa sự kiện trong trang này.</p></aside>
+    @if (actionMessage()) { <p style="padding:12px 14px;background:#eaf7ef;color:#28784f;border-radius:10px;margin-bottom:14px">{{ actionMessage() }}</p> }
+    @if (error()) { <p style="padding:12px 14px;background:#fff0ef;color:#a23232;border-radius:10px;margin-bottom:14px">{{ error() }}</p> }
+    <div class="admin-event-detail-grid"><div class="admin-detail-primary"><div class="detail-admin-cover"><img [src]="event.image" [alt]="event.title" /></div><section class="admin-panel"><div class="panel-heading"><div><h2>Tổng quan sự kiện</h2><p>{{ event.description || 'Chưa có mô tả.' }}</p></div></div><div class="detail-metrics"><div><small>Sức chứa</small><b>{{ event.capacity }}</b></div><div><small>Hạng vé</small><b>{{ event.tickets.length }}</b></div></div>@if (event.reason) { <div class="cancel-reason-box"><b>Lý do hủy</b><p>{{ event.reason }}</p></div> }
+      @if (event.status === 'PUBLISHED') {
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid #efedf6">
+          <h3 style="margin:0 0 8px;font-size:15px">Hủy sự kiện khẩn cấp (Admin)</h3>
+          <p style="margin:0 0 10px;font-size:13px;color:#777583">Booking PENDING sẽ hủy ngay; booking CONFIRMED sẽ tự tạo yêu cầu hoàn vé.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <input type="text" placeholder="Nhập lý do hủy sự kiện..." [ngModel]="cancelReason()" (ngModelChange)="cancelReason.set($event)" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid #dcd9e6;border-radius:9px" />
+            <button type="button" [disabled]="cancelling()" (click)="cancelPublishedEvent()" style="border:0;border-radius:9px;padding:10px 16px;background:#c63737;color:#fff;font-weight:700;cursor:pointer">
+              {{ cancelling() ? 'Đang hủy…' : 'Hủy sự kiện' }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (documents().length > 0) {
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid #efedf6">
+          <h3 style="margin:0 0 10px;font-size:15px">Tài liệu đính kèm ({{ documents().length }})</h3>
+          @for (doc of documents(); track doc.id) {
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f4f2f9;font-size:13px">
+              <span><b>[{{ doc.docType }}]</b> {{ doc.fileName }}</span>
+              <a [href]="doc.fileUrl" target="_blank" rel="noopener">Mở tệp ↗</a>
+            </div>
+          }
+        </div>
+      }
+      @if (approvalLogs().length > 0) {
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid #efedf6">
+          <h3 style="margin:0 0 10px;font-size:15px">Lịch sử duyệt & thay đổi</h3>
+          @for (log of approvalLogs(); track log.id) {
+            <div style="padding:8px 0;border-bottom:1px solid #f4f2f9;font-size:13px">
+              <b>{{ log.action }}</b> · {{ log.fromStatus || '—' }} → {{ log.toStatus }} · bởi {{ log.actionByName }} <small style="color:#777583">({{ log.createdAt | date:'dd/MM/yyyy HH:mm' }})</small>
+              @if (log.comment) { <div style="color:#555361;margin-top:3px">Ghi chú: {{ log.comment }}</div> }
+            </div>
+          }
+        </div>
+      }
+      <div style="margin-top:18px;padding-top:16px;border-top:1px solid #efedf6">
+        <h3 style="margin:0 0 10px;font-size:15px">Quy trình duyệt sự kiện</h3>
+        @defer (on viewport) {
+          <app-bpmn-workflow-viewer [status]="event.status" />
+        } @placeholder {
+          <div style="height:250px;border:1px solid #eceaf2;border-radius:10px;display:grid;place-items:center;color:#777583">Cuộn tới để xem sơ đồ quy trình…</div>
+        }
+      </div>
+    </section></div>
+      <aside class="admin-panel ticket-admin-panel"><div class="panel-heading"><div><h2>Hạng vé</h2><p>Số liệu hiện tại từ API vé</p></div></div>@for (ticket of event.tickets; track ticket.ticketID) { <article class="admin-ticket-row"><div><b>{{ ticket.ticketName }}</b><small>{{ ticket.quantitySold }} đã bán · {{ ticket.quantityHeld }} đang giữ / {{ ticket.quantityTotal }}</small><div class="ticket-progress"><i [style.width.%]="ticket.quantityTotal ? (ticket.quantitySold / ticket.quantityTotal) * 100 : 0"></i></div></div><strong>{{ formatPrice(ticket.price) }}</strong></article> } @empty { <p class="readonly-note">Chưa có hạng vé.</p> }</aside>
     </div>
   }
 </section>

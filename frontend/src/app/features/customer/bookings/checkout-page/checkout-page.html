@@ -25,7 +25,7 @@
                   <span>01</span>
                   <div>
                     <h2>Thông tin người đặt</h2>
-                    <p>Vé sẽ được gửi đến email của bạn</p>
+                    <p>Vé sẽ được lưu trong tài khoản và gửi thông báo cho bạn</p>
                   </div>
                 </div>
                 <div class="form-grid">
@@ -41,7 +41,7 @@
                       [ngModel]="profile().email"
                       required /></label
                   ><label
-                    >Số điện thoại<input name="phone" [ngModel]="profile().phone" required
+                    >Số điện thoại<input name="phone" [ngModel]="profile().phone"
                   /></label>
                 </div>
               </section>
@@ -50,28 +50,39 @@
                   <span>02</span>
                   <div>
                     <h2>Phương thức thanh toán</h2>
-                    <p>Chọn cách bạn muốn thanh toán</p>
+                    <p>Thanh toán mô phỏng ngay hoặc giữ chỗ 15 phút để trả sau</p>
                   </div>
                 </div>
                 <label class="payment-option"
-                  ><input type="radio" name="payment" checked /><span class="payment-mark">▦</span
+                  ><input type="radio" name="payment" value="BANK_TRANSFER" [checked]="paymentMethod() === 'BANK_TRANSFER'" (change)="paymentMethod.set('BANK_TRANSFER')" /><span class="payment-mark">▦</span
                   ><span
-                    ><b>Chuyển khoản ngân hàng</b><small>Quét mã QR sau khi xác nhận</small></span
+                    ><b>Chuyển khoản ngân hàng</b><small>Xác nhận giao dịch tức thì (mock)</small></span
                   ><i>Đề xuất</i></label
                 ><label class="payment-option"
-                  ><input type="radio" name="payment" /><span class="payment-mark">▣</span
+                  ><input type="radio" name="payment" value="CREDIT_CARD" [checked]="paymentMethod() === 'CREDIT_CARD'" (change)="paymentMethod.set('CREDIT_CARD')" /><span class="payment-mark">▣</span
                   ><span
-                    ><b>Thẻ ATM / Visa</b><small>Thanh toán trực tuyến an toàn</small></span
+                    ><b>Thẻ ATM / Visa</b><small>Thanh toán trực tuyến (mock)</small></span
                   ></label
-                ><label class="terms-check"
+                ><label class="payment-option"
+                  ><input type="radio" name="payment" value="E_WALLET" [checked]="paymentMethod() === 'E_WALLET'" (change)="paymentMethod.set('E_WALLET')" /><span class="payment-mark">◈</span
+                  ><span
+                    ><b>Ví điện tử</b><small>MoMo / ZaloPay (mock)</small></span
+                  ></label
+                >
+                <label class="terms-check"
+                  ><input type="checkbox" name="payNow" [ngModel]="payNow()" (ngModelChange)="payNow.set($event)" /><span
+                    >Thanh toán và phát hành vé điện tử ngay sau khi giữ chỗ (bỏ chọn để giữ chỗ 15 phút rồi thanh toán sau).</span
+                  ></label
+                >
+                <label class="terms-check"
                   ><input type="checkbox" required /><span
                     >Tôi đồng ý với <span class="terms-link">điều khoản đặt vé</span> và chính sách
                     của sự kiện.</span
                   ></label
                 >
               </section>
-              <button class="primary-button confirm-booking" type="submit">
-                Xác nhận đặt vé <span>↗</span>
+              <button class="primary-button confirm-booking" type="submit" [disabled]="submitting()">
+                {{ submitting() ? 'Đang xử lý…' : (payNow() ? 'Xác nhận & Thanh toán' : 'Giữ chỗ 15 phút') }} <span>↗</span>
               </button>
             </form>
             <aside class="order-summary">
@@ -84,10 +95,20 @@
                   ><small>{{ currentEvent().date }}</small>
                 </div>
               </div>
+              @if (currentEvent().tickets.length > 1) {
+                <label style="display:grid;gap:6px;margin-bottom:12px;font-size:13px">
+                  <span>Hạng vé</span>
+                  <select [ngModel]="selectedTicket()" (ngModelChange)="selectTicketType($event)">
+                    @for (ticket of currentEvent().tickets; track ticket.name) {
+                      <option [value]="ticket.name">{{ ticket.name }} ({{ formatPrice(ticket.price) }})</option>
+                    }
+                  </select>
+                </label>
+              }
               <div class="summary-ticket">
                 <div>
                   <b>{{ currentTicket().name }}</b
-                  ><small>{{ formatPrice(currentTicket().price) }} / vé</small>
+                  ><small>{{ formatPrice(currentTicket().price) }} / vé · Còn {{ currentTicket().remaining }}</small>
                 </div>
                 <div class="quantity-control">
                   <button type="button" aria-label="Giảm số lượng" (click)="adjustCount(-1)">
@@ -106,7 +127,7 @@
                 <span>Tổng thanh toán</span><b>{{ formatPrice(totalPrice()) }}</b>
               </div>
               <p class="summary-hint">
-                Sau khi xác nhận, vé điện tử sẽ được lưu trong mục “Vé của tôi”.
+                Đơn chưa thanh toán sẽ tự động giữ chỗ trong 15 phút và giải phóng nếu quá hạn.
               </p>
             </aside>
           </div>
@@ -115,9 +136,9 @@
         <section class="wrap success-page">
           <div class="success-card">
             <div class="success-icon">✓</div>
-            <span class="eyebrow">ĐẶT VÉ THÀNH CÔNG</span>
-            <h1>Cuộc hẹn đã <em>sẵn sàng!</em></h1>
-            <p>Đơn đặt vé đã được tạo và giữ chỗ thành công.</p>
+            <span class="eyebrow">{{ createdBooking()?.status === 'CONFIRMED' ? 'THANH TOÁN & PHÁT HÀNH VÉ THÀNH CÔNG' : 'GIỮ CHỖ THÀNH CÔNG' }}</span>
+            <h1>{{ createdBooking()?.status === 'CONFIRMED' ? 'Vé của bạn đã' : 'Đơn đang' }} <em>{{ createdBooking()?.status === 'CONFIRMED' ? 'sẵn sàng!' : 'giữ chỗ!' }}</em></h1>
+            <p>Mã đơn đặt vé: <b>{{ createdBooking()?.bookingCode }}</b></p>
             <div class="success-ticket">
               <img [src]="currentEvent().image" [alt]="currentEvent().title" />
               <div>
@@ -128,8 +149,8 @@
               <strong>{{ formatPrice(totalPrice()) }}</strong>
             </div>
             <div class="success-actions">
-              <a class="primary-button" routerLink="/bookings">Xem vé của tôi <span>↗</span></a
-              ><a class="secondary-button" routerLink="/explore">Khám phá thêm</a>
+              <a class="primary-button" [routerLink]="['/bookings', createdBooking()?.id]">Xem chi tiết & mã vé <span>↗</span></a
+              ><a class="secondary-button" routerLink="/bookings">Danh sách vé của tôi</a>
             </div>
           </div>
         </section>

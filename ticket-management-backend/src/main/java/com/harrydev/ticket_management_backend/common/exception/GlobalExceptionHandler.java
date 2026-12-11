@@ -46,7 +46,11 @@ public class GlobalExceptionHandler {
                 || errorCode == ErrorCode.EVENT_REGISTRATION_CLOSED
                 || errorCode == ErrorCode.TICKET_NOT_ON_SALE
                 || errorCode == ErrorCode.WORKFLOW_TASK_NOT_FOUND
-                || errorCode == ErrorCode.SELF_APPROVAL_NOT_ALLOWED) {
+                || errorCode == ErrorCode.SELF_APPROVAL_NOT_ALLOWED
+                || errorCode == ErrorCode.EVENT_CANNOT_CANCEL
+                || errorCode == ErrorCode.REFUND_NOT_ALLOWED
+                || errorCode == ErrorCode.REFUND_ALREADY_EXISTS
+                || errorCode == ErrorCode.REFUND_INVALID_STATUS) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(apiResponse);
         }
 

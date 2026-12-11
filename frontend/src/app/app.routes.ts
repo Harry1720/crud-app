@@ -23,6 +23,8 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { StaffWorkspace } from './features/staff/staff-workspace';
+import { RefundQueuePage } from './features/staff/refund-queue-page';
+import { AdminReportPage } from './features/admin/admin-reports/admin-report-page';
 
 @Component({
     standalone: true,
@@ -66,6 +68,7 @@ export const routes: Routes = [
     {
         path: 'checker', component: StaffWorkspace, canActivate: [roleGuard], data: { roles: ['CHECKER'] },
     },
+    { path: 'checker/refunds', component: RefundQueuePage, canActivate: [roleGuard], data: { roles: ['CHECKER'] } },
     {
         // Staff/admin portal không nằm trong MainLayout nên không kế thừa header/footer customer.
         path: 'admin',
@@ -80,6 +83,8 @@ export const routes: Routes = [
             { path: 'events', component: AdminEventList },
             { path: 'events/:id', component: AdminEventDetail },
             { path: 'categories', component: CategoryManagement },
+            { path: 'refunds', component: RefundQueuePage },
+            { path: 'reports', component: AdminReportPage },
         ],
     },
     { path: '**', redirectTo: '' },

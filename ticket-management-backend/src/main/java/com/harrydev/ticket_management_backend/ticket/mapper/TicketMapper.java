@@ -13,6 +13,7 @@ import java.util.List;
 public interface TicketMapper {
     List<TicketResponseDTO> toListTicket(List<Ticket> ticket);
 
+    @Mapping(source = "id", target = "ticketID")
     @Mapping(source = "event.id", target = "eventID")
     TicketResponseDTO toTicket(Ticket ticket);
 

@@ -4,6 +4,7 @@ import com.harrydev.ticket_management_backend.common.dto.ApiResponse;
 import com.harrydev.ticket_management_backend.user.dto.request.CreateUserRequestDTO;
 import com.harrydev.ticket_management_backend.user.dto.request.UpdateCurrentUserProfileRequestDTO;
 import com.harrydev.ticket_management_backend.user.dto.request.UpdateUserRequestDTO;
+import com.harrydev.ticket_management_backend.user.dto.request.UpdateUserStatusRequestDTO;
 import com.harrydev.ticket_management_backend.user.dto.response.UserResponse;
 import com.harrydev.ticket_management_backend.user.service.UserService;
 import jakarta.validation.Valid;
@@ -114,9 +115,9 @@ public class UserController {
                 .result(userService.uploadAvatar(userId, file)).build();
     }
 
-    @PatchMapping("/{userId:[0-9a-fA-F-]+}/updateStatus")
+    @PatchMapping({"/{userId:[0-9a-fA-F-]+}/updateStatus", "/{userId:[0-9a-fA-F-]+}/status"})
     public ApiResponse<UserResponse> updateUserStatus(@PathVariable UUID userId,
-            @RequestBody UpdateUserRequestDTO request) {
+            @RequestBody @Valid UpdateUserStatusRequestDTO request) {
         return ApiResponse.<UserResponse>builder().code(2004).message("Cập nhật trạng thái người dùng thành công")
                 .result(userService.updateUserStatus(userId, request.getStatus())).build();
     }

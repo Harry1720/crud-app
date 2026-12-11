@@ -9,34 +9,43 @@
                 <h1>Thông <em>báo</em></h1>
                 <p>Thông tin đặt vé, sự kiện và trạng thái hoàn vé.</p>
               </div>
-              <button class="secondary-button" type="button" (click)="markNotificationsRead()">
-                Đánh dấu đã đọc
+              <button class="secondary-button" type="button" (click)="markNotificationsRead()" [disabled]="unreadNotifications() === 0">
+                Đánh dấu tất cả đã đọc
               </button>
             </div>
             <div class="notification-tabs">
-              <button class="active" type="button">Tất cả <span>5</span></button
-              ><button type="button">
+              <button [class.active]="filterMode() === 'all'" type="button" (click)="filterMode.set('all')">Tất cả <span>{{ notifications().length }}</span></button>
+              <button [class.active]="filterMode() === 'unread'" type="button" (click)="filterMode.set('unread')">
                 Chưa đọc <span>{{ unreadNotifications() }}</span>
               </button>
             </div>
-            <div class="notification-list">
-              @for (notification of notifications(); track notification.id) {
-                <a
-                  class="notification-card"
-                  [class.unread]="notification.unread"
-                  [routerLink]="notification.link"
-                  ><span [class]="'notification-icon ' + notification.type">{{
-                    notification.icon
-                  }}</span
-                  ><span class="notification-copy"
-                    ><b>{{ notification.title }}</b
-                    ><span>{{ notification.text }}</span
-                    ><small>{{ notification.date }}</small></span
-                  ><span class="notification-time">{{ notification.time }}</span
-                  ><i class="notification-dot"></i
-                ></a>
-              }
-            </div>
+            @if (loading()) {
+              <p role="status">Đang tải thông báo…</p>
+            } @else if (error()) {
+              <p role="alert">{{ error() }}</p>
+            } @else {
+              <div class="notification-list">
+                @for (notification of visibleNotifications(); track notification.id) {
+                  <a
+                    class="notification-card"
+                    [class.unread]="notification.unread"
+                    [routerLink]="notification.link"
+                    (click)="markRead(notification.id)"
+                    ><span [class]="'notification-icon ' + notification.type">{{
+                      notification.icon
+                    }}</span
+                    ><span class="notification-copy"
+                      ><b>{{ notification.title }}</b
+                      ><span>{{ notification.text }}</span
+                      ><small>{{ notification.date }}</small></span
+                    ><span class="notification-time">{{ notification.time }}</span
+                    ><i class="notification-dot"></i
+                  ></a>
+                } @empty {
+                  <p>Chưa có thông báo nào.</p>
+                }
+              </div>
+            }
           </div>
         </div>
       </section>

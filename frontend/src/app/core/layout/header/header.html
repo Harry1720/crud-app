@@ -40,7 +40,7 @@
               @if (authService.hasAnyRole(['CUSTOMER'])) {
                 <a role="menuitem" routerLink="/bookings" (click)="closeAccountMenu()">Vé của tôi</a>
               }
-              <a role="menuitem" routerLink="/notifications" (click)="closeAccountMenu()">Thông báo</a>
+              <a role="menuitem" routerLink="/notifications" (click)="closeAccountMenu()">Thông báo @if (unreadNotificationCount() > 0) { <b class="unread-badge">{{ unreadNotificationCount() }}</b> }</a>
               @if (authService.hasAnyRole(['ADMIN'])) {
                 <a role="menuitem" routerLink="/admin/dashboard" (click)="closeAccountMenu()">Không gian quản trị</a>
               }
@@ -49,6 +49,7 @@
               }
               @if (authService.hasAnyRole(['CHECKER'])) {
                 <a role="menuitem" routerLink="/checker" (click)="closeAccountMenu()">Không gian Checker</a>
+                <a role="menuitem" routerLink="/checker/refunds" (click)="closeAccountMenu()">Duyệt hoàn vé</a>
               }
               <button role="menuitem" type="button" (click)="logout()">Đăng xuất</button>
             } @else {

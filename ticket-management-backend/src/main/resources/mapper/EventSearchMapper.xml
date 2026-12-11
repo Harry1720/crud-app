@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harrydev.ticket_management_backend.event.mapper.EventSearchMapper">
+
+    <sql id="PublicEventWhere">
+        WHERE e.status = 'PUBLISHED'
+          AND e.deleted_at IS NULL
+          AND c.status = 'ACTIVE'
+          AND c.deleted_at IS NULL
+          <if test="keyword != null and keyword != ''">
+              AND (
+                  LOWER(e.title) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+                  OR LOWER(COALESCE(e.location, '')) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+                  OR LOWER(c.name) LIKE LOWER(CONCAT('%', #{keyword}, '%'))
+              )
+          </if>
+          <if test="categoryId != null">
+              AND e.category_id = #{categoryId}
+          </if>
+          <if test="date != null">
+              AND DATE(e.start_datetime) = #{date}
+          </if>
+    </sql>
+
+    <select id="searchPublicEvents" resultType="com.harrydev.ticket_management_backend.event.dto.response.EventResponseDTO">
+        SELECT
+            e.id,
+            e.title,
+            e.description,
+            e.category_id,
+            c.name AS category_name,
+            c.status AS category_status,
+            e.location,
+            e.capacity,
+            e.banner_image_url,
+            e.start_datetime,
+            e.end_datetime,
+            e.registration_start,
+            e.registration_end,
+            e.status,
+            e.cancel_reason,
+            e.organizer_id,
+            e.deleted_at,
+            e.created_at,
+            e.updated_at
+        FROM events e
+        JOIN categories c ON c.id = e.category_id
+        <include refid="PublicEventWhere"/>
+        ORDER BY e.start_datetime ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPublicEvents" resultType="long">
+        SELECT COUNT(*)
+        FROM events e
+        JOIN categories c ON c.id = e.category_id
+        <include refid="PublicEventWhere"/>
+    </select>
+
+</mapper>

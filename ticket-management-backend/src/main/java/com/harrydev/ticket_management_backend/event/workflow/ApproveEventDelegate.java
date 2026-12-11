@@ -1,7 +1,10 @@
 package com.harrydev.ticket_management_backend.event.workflow;
 
+import com.harrydev.ticket_management_backend.event.entity.Event;
 import com.harrydev.ticket_management_backend.event.entity.EventApprovalAction;
 import com.harrydev.ticket_management_backend.event.entity.EventStatus;
+import com.harrydev.ticket_management_backend.notification.entity.NotificationType;
+import com.harrydev.ticket_management_backend.notification.service.NotificationService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -16,15 +19,25 @@ import org.springframework.stereotype.Component;
 public class ApproveEventDelegate implements JavaDelegate {
 
     EventApprovalWorkflowSupport workflowSupport;
+    NotificationService notificationService;
 
     @Override
     public void execute(DelegateExecution execution) {
-        workflowSupport.transitionAndLog(
+        Event savedEvent = workflowSupport.transitionAndLog(
                 execution,
                 "checkerId",
                 EventStatus.PUBLISHED,
                 EventApprovalAction.APPROVE,
                 false,
                 null);
+
+        notificationService.notifyUser(
+                savedEvent.getOrganizer(),
+                NotificationType.EVENT_APPROVED,
+                "Sự kiện đã được phê duyệt",
+                "Sự kiện \"" + savedEvent.getTitle() + "\" đã được Checker duyệt và xuất bản công khai.",
+                "EVENT",
+                savedEvent.getId().toString(),
+                true);
     }
 }

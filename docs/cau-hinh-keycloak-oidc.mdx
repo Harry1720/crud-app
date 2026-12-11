@@ -21,7 +21,7 @@ Trong realm `ticket_management_realm`, cập nhật client `ticket-frontend`:
 | Valid post-logout redirect URI | `http://localhost:4200/` |
 | Web origin | `http://localhost:4200` |
 
-Frontend đã cấu hình issuer `http://localhost:8081/realms/ticket_management_realm` và client ID `ticket-frontend` trong `frontend/src/app/core/services/auth.service.ts`. Không đặt client secret trong Angular.
+Frontend lấy issuer và client ID từ `frontend/src/environments/environment.ts`. Mặc định local dùng issuer `http://localhost:8081/realms/ticket_management_realm`; production dùng đường dẫn `/realms/ticket_management_realm`, cần reverse proxy chuyển đường dẫn này tới Keycloak. Không đặt client secret trong Angular.
 
 ### Đăng nhập bằng email và đăng ký
 
@@ -97,4 +97,4 @@ Sau khi OIDC login hoàn tất, Angular gọi `POST /api/users/me` kèm access t
 
 ## 5. Khi chạy ở môi trường khác
 
-Nếu frontend không chạy tại `http://localhost:4200` hoặc Keycloak dùng realm/host khác, cập nhật OIDC config trong `frontend/src/app/core/services/auth.service.ts`, redirect URI và web origin của `ticket-frontend`, callback URL của IdP, các biến môi trường backend và CORS allowlist trong `SecurityConfig`.
+Nếu frontend không chạy tại `http://localhost:4200` hoặc Keycloak dùng realm/host khác, cập nhật `oidcIssuer` và `oidcClientId` trong environment của Angular, redirect URI và web origin của `ticket-frontend`, callback URL của IdP, các biến môi trường backend và `APP_CORS_ALLOWED_ORIGINS`. Production environment mặc định giả định reverse proxy đưa `/api` tới Spring Boot và `/realms` cùng `/resources` tới Keycloak.

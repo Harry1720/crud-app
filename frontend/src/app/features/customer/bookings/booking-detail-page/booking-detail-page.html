@@ -1,68 +1,148 @@
 <main class="customer-page">
       @if (loading()) { <section class="wrap booking-detail-page"><p role="status">Đang tải vé…</p></section> }
       @else if (error()) { <section class="wrap booking-detail-page"><p role="alert">{{ error() }}</p><a routerLink="/bookings">Quay lại vé của tôi</a></section> }
-      @else if (currentBooking(); as booking) {
+      @else if (booking(); as b) {
       <section class="wrap booking-detail-page">
         <div class="breadcrumb">
           <a routerLink="/bookings">Vé của tôi</a><span>/</span><b>Chi tiết vé</b>
         </div>
         <div class="booking-detail-heading">
           <a routerLink="/bookings" class="back-link">← Quay lại vé của tôi</a
-          ><span [class]="'booking-status ' + booking.statusClass">{{ booking.status }}</span>
+          ><span [class]="'booking-status ' + statusClass()">{{ statusLabel() }}</span>
           <h1>Chi tiết <em>đặt vé</em></h1>
           <p>
-            Mã đặt chỗ <b>{{ booking.id }}</b>
+            Mã đặt chỗ <b>{{ b.bookingCode }}</b> · Tổng tiền: <b>{{ formatPrice(b.totalAmount) }}</b>
           </p>
         </div>
+
+        @if (actionMessage()) {
+          <p style="padding:12px 14px;background:#eaf7ef;color:#28784f;border-radius:10px;margin-bottom:16px" role="status">{{ actionMessage() }}</p>
+        }
+        @if (actionError()) {
+          <p style="padding:12px 14px;background:#fff0ef;color:#a23232;border-radius:10px;margin-bottom:16px" role="alert">{{ actionError() }}</p>
+        }
+
         <div class="digital-ticket">
           <div class="digital-ticket-main">
             <div class="digital-ticket-image">
-              <img [src]="booking.event.image" [alt]="booking.event.title" /><span>{{
-                booking.event.category
+              <img [src]="b.eventBannerImageUrl || '/event-placeholder.svg'" [alt]="b.eventTitle" /><span>{{
+                b.status
               }}</span>
             </div>
             <div class="digital-ticket-info">
-              <span class="eyebrow">VÉ ĐIỆN TỬ · {{ booking.id }}</span>
-              <h2>{{ booking.event.title }}</h2>
+              <span class="eyebrow">VÉ ĐIỆN TỬ · {{ b.bookingCode }}</span>
+              <h2>{{ b.eventTitle }}</h2>
               <div class="ticket-detail-facts">
                 <div>
-                  <small>Ngày và giờ</small><b>{{ booking.event.date }}</b>
+                  <small>Ngày và giờ</small><b>{{ b.eventStartDatetime | date:'EEEE, dd/MM/yyyy · HH:mm' }}</b>
                 </div>
                 <div>
-                  <small>Địa điểm</small><b>{{ booking.event.venue }}</b
-                  ><small>{{ booking.event.city }}</small>
+                  <small>Địa điểm</small><b>{{ b.eventLocation }}</b>
                 </div>
               </div>
               <hr />
               <div class="ticket-detail-facts">
                 <div>
-                  <small>Loại vé</small><b>{{ booking.ticket }}</b>
+                  <small>Chi tiết hạng vé</small>
+                  @for (item of b.items; track item.id) {
+                    <div><b>{{ item.ticketName }} × {{ item.quantity }}</b> — {{ formatPrice(item.subtotal) }}</div>
+                  }
                 </div>
                 <div>
-                  <small>Số lượng</small><b>{{ booking.quantity }} vé</b>
+                  <small>Thanh toán</small>
+                  <b>{{ b.paymentMethod || 'Chưa thanh toán' }}</b>
+                  @if (b.paidAt) { <small>Lúc {{ b.paidAt | date:'dd/MM/yyyy HH:mm' }}</small> }
+                  @else if (b.status === 'PENDING') { <small>Hết hạn giữ chỗ: {{ b.expiresAt | date:'dd/MM/yyyy HH:mm' }}</small> }
                 </div>
               </div>
             </div>
           </div>
           <div class="ticket-stub">
-            <div class="fake-qr" aria-label="Mã QR minh họa">
+            <div class="fake-qr" aria-label="Mã vé">
               <span></span><span></span><span></span><span></span><i>e.</i>
             </div>
-            <b>Quét mã tại cổng</b><small>Mã QR minh họa</small>
+            <b>{{ totalQuantity() }} vé</b>
+            <small>{{ b.bookingCode }}</small>
             <div class="barcode"></div>
-            <small>{{ booking.id }}</small>
+            <small>{{ statusLabel() }}</small>
           </div>
         </div>
-        <p class="demo-caption ticket-caption">
-          Vé mẫu để xem bố cục. Mã QR chưa dùng để check-in thực tế.
-        </p>
-        @if (booking.statusClass === 'cancelled') {
-          <div class="refund-status-note">
-            <b>Trạng thái hoàn vé</b
-            ><span>Đang xử lý · khoản hoàn sẽ được gửi về phương thức thanh toán ban đầu.</span>
+
+        @if (issuedTickets().length > 0) {
+          <section style="background:#fff;border:1px solid #eceaf2;border-radius:14px;padding:18px;margin-top:18px">
+            <h3 style="margin:0 0 12px">Mã vé đã phát hành ({{ issuedTickets().length }})</h3>
+            <div style="display:grid;gap:8px">
+              @for (t of issuedTickets(); track t.id) {
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #efedf6;border-radius:10px">
+                  <div>
+                    <b style="font-family:monospace;font-size:14px">{{ t.ticketCode }}</b>
+                    <small style="display:block;color:#777583">{{ t.ticketName }} · {{ formatPrice(t.unitPrice) }}</small>
+                  </div>
+                  <span class="booking-status" [class.upcoming]="t.status === 'ISSUED'" [class.cancelled]="t.status !== 'ISSUED'">{{ t.status }}</span>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        @if (b.status === 'PENDING') {
+          <section style="background:#fff;border:1px solid #e6e0fb;border-radius:14px;padding:18px;margin-top:18px">
+            <h3 style="margin:0 0 8px">Hoàn tất thanh toán trước {{ b.expiresAt | date:'HH:mm dd/MM/yyyy' }}</h3>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px">
+              <select [ngModel]="selectedPaymentMethod()" (ngModelChange)="selectedPaymentMethod.set($event)" style="padding:10px 12px;border:1px solid #dcd9e6;border-radius:9px">
+                <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
+                <option value="CREDIT_CARD">Thẻ ATM / Visa</option>
+                <option value="E_WALLET">Ví điện tử</option>
+                <option value="MOCK">Thanh toán Mock</option>
+              </select>
+              <button class="primary-button" type="button" [disabled]="processing()" (click)="payNow()">
+                {{ processing() ? 'Đang xử lý…' : 'Thanh toán ngay' }}
+              </button>
+              <button class="secondary-button" type="button" [disabled]="processing()" (click)="cancelPending()">
+                Hủy đơn giữ chỗ
+              </button>
+            </div>
+          </section>
+        }
+
+        @if (b.cancelReason) {
+          <div class="refund-status-note" style="margin-top:16px">
+            <b>Lý do hủy đơn</b>
+            <span>{{ b.cancelReason }}</span>
           </div>
         }
-        <div class="booking-detail-actions">
+
+        @if (b.status === 'CONFIRMED') {
+          <section style="margin-top:18px">
+            @if (!showRefundForm()) {
+              <button class="secondary-button" type="button" (click)="showRefundForm.set(true)">
+                Yêu cầu hoàn vé
+              </button>
+            } @else {
+              <div style="background:#fff;border:1px solid #eceaf2;border-radius:14px;padding:18px">
+                <h3 style="margin:0 0 8px">Gửi yêu cầu hoàn vé</h3>
+                <p style="margin:0 0 10px;color:#777583;font-size:13px">Yêu cầu sẽ đi qua Checker (Bước 1) và Admin Kế toán (Bước 2).</p>
+                <textarea rows="3" placeholder="Nhập lý do muốn hoàn vé..." [ngModel]="refundReason()" (ngModelChange)="refundReason.set($event)" style="width:100%;box-sizing:border-box;border:1px solid #dcd9e6;border-radius:9px;padding:10px"></textarea>
+                <div style="display:flex;gap:10px;margin-top:10px">
+                  <button class="primary-button" type="button" [disabled]="processing()" (click)="submitRefundRequest()">Gửi yêu cầu</button>
+                  <button class="secondary-button" type="button" (click)="showRefundForm.set(false)">Hủy</button>
+                </div>
+              </div>
+            }
+          </section>
+        }
+
+        @if (refund(); as rf) {
+          <div class="refund-status-note" style="margin-top:16px">
+            <b>Trạng thái hoàn vé: {{ refundStatusLabel(rf.status) }}</b>
+            <span>Lý do: {{ rf.reason }} · Số tiền: {{ formatPrice(rf.refundAmount) }}</span>
+            @if (rf.reviewedComment) { <span>Checker ({{ rf.reviewedByName }}): {{ rf.reviewedComment }}</span> }
+            @if (rf.accountingComment) { <span>Kế toán ({{ rf.accountingByName }}): {{ rf.accountingComment }}</span> }
+            @if (rf.rejectionReason) { <span>Lý do từ chối: {{ rf.rejectionReason }}</span> }
+          </div>
+        }
+
+        <div class="booking-detail-actions" style="margin-top:20px">
           <a class="secondary-button" routerLink="/bookings">← Danh sách vé</a
           ><button class="primary-button" type="button" (click)="printTicket()">
             In vé <span>↗</span>

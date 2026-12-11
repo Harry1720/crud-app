@@ -57,4 +57,7 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     int markConfirmedBookingsCompleted(@Param("now") OffsetDateTime now);
 
     boolean existsByBookingCode(String bookingCode);
+
+    @EntityGraph(attributePaths = {"event", "user", "items", "items.ticket"})
+    List<Booking> findAllByEvent_IdAndStatus(UUID eventId, BookingStatus status);
 }

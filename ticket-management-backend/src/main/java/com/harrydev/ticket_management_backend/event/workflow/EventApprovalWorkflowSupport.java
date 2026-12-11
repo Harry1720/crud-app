@@ -30,7 +30,7 @@ public class EventApprovalWorkflowSupport {
     EventApprovalLogRepository eventApprovalLogRepository;
     UserRepository userRepository;
 
-    public void transitionAndLog(
+    public Event transitionAndLog(
             DelegateExecution execution,
             String actorVariableName,
             EventStatus targetStatus,
@@ -60,5 +60,6 @@ public class EventApprovalWorkflowSupport {
         log.setToStatus(targetStatus);
         log.setComment(comment);
         eventApprovalLogRepository.save(log);
+        return savedEvent;
     }
 }

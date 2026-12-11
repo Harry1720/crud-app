@@ -3,6 +3,7 @@ package com.harrydev.ticket_management_backend.category.controller;
 import com.harrydev.ticket_management_backend.category.dto.request.CategoryRequestDTO;
 import com.harrydev.ticket_management_backend.category.dto.request.CategoryStatusRequestDTO;
 import com.harrydev.ticket_management_backend.category.dto.response.CategoryResponseDTO;
+import com.harrydev.ticket_management_backend.category.dto.response.CategoryImportResultDTO;
 import com.harrydev.ticket_management_backend.category.service.CategoryService;
 import com.harrydev.ticket_management_backend.common.dto.ApiResponse;
 import jakarta.validation.Valid;
@@ -11,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -29,6 +32,20 @@ public class CategoryController {
     @GetMapping
     public List<CategoryResponseDTO> getActiveCategories() {
         return categoryService.getActiveCategories();
+    }
+
+    /** Nhập workbook .xlsx; mọi dòng được validate trước khi lưu bất kỳ danh mục nào. */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<CategoryImportResultDTO>> importCategories(
+            @RequestPart("file") MultipartFile file) {
+        CategoryImportResultDTO result = categoryService.importCategories(file);
+        boolean valid = result.getErrors() == null || result.getErrors().isEmpty();
+        ApiResponse<CategoryImportResultDTO> response = ApiResponse.<CategoryImportResultDTO>builder()
+                .code(valid ? 2000 : 4001)
+                .message(valid ? "Đã nhập " + result.getImportedCount() + " danh mục" : "File có lỗi, chưa nhập danh mục nào")
+                .result(result)
+                .build();
+        return ResponseEntity.status(valid ? HttpStatus.OK : HttpStatus.BAD_REQUEST).body(response);
     }
 
     /** Lấy mọi category, kể cả đang ẩn hoặc đã xóa mềm, cho màn hình quản trị. */

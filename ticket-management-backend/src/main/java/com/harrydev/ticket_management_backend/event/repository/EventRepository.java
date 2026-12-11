@@ -5,10 +5,12 @@ import com.harrydev.ticket_management_backend.event.entity.EventStatus;
 import com.harrydev.ticket_management_backend.category.entity.CategoryStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,4 +37,14 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
     Optional<Event> findByIdAndStatusAndDeletedAtIsNull(UUID id, EventStatus status);
 
     Optional<Event> findByIdAndStatusAndCategory_StatusAndDeletedAtIsNull(UUID id, EventStatus status, CategoryStatus categoryStatus);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE Event e
+            SET e.status = com.harrydev.ticket_management_backend.event.entity.EventStatus.COMPLETED
+            WHERE e.status = com.harrydev.ticket_management_backend.event.entity.EventStatus.PUBLISHED
+              AND e.deletedAt IS NULL
+              AND e.endDatetime <= :now
+            """)
+    int markFinishedEventsCompleted(@Param("now") OffsetDateTime now);
 }

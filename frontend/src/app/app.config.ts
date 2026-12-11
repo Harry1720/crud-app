@@ -6,6 +6,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideOAuthClient } from 'angular-oauth2-oidc';
 import { AuthService } from './core/services/auth.service';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -23,7 +24,7 @@ export const appConfig: ApplicationConfig = {
         }
 
         try {
-          await firstValueFrom(http.post('http://localhost:8080/api/users/me', {}));
+          await firstValueFrom(http.post(`${environment.apiUrl}/users/me`, {}));
           // Đồng bộ Customer role được backend gán lần đầu vào access token hiện tại.
           await authService.refreshAccessToken();
         } catch (error) {

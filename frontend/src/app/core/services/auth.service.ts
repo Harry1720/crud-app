@@ -2,10 +2,11 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthConfig, OAuthErrorEvent, OAuthService } from 'angular-oauth2-oidc';
 import { Subscription } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 const oidcConfig: AuthConfig = {
-  issuer: 'http://localhost:8081/realms/ticket_management_realm',
-  clientId: 'ticket-frontend',
+  issuer: environment.oidcIssuer,
+  clientId: environment.oidcClientId,
   redirectUri: `${window.location.origin}/login`,
   postLogoutRedirectUri: `${window.location.origin}/`,
   responseType: 'code',

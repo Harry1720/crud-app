@@ -74,7 +74,20 @@ public enum ErrorCode {
     INVALID_EVENT_CAPACITY(1120, "Sức chứa sự kiện phải lớn hơn 0"),
 
     WORKFLOW_TASK_NOT_FOUND(1300, "Không tìm thấy tác vụ duyệt đang chờ xử lý cho event này"),
-    SELF_APPROVAL_NOT_ALLOWED(1301, "Người tạo event không được phép tự duyệt hoặc từ chối event của chính mình");
+    SELF_APPROVAL_NOT_ALLOWED(1301, "Người tạo event không được phép tự duyệt hoặc từ chối event của chính mình"),
+
+    NOTIFICATION_NOT_FOUND(1400, "Không tìm thấy thông báo"),
+    EVENT_MEDIA_NOT_FOUND(1401, "Không tìm thấy ảnh hoặc tài liệu sự kiện"),
+    EMPTY_DOCUMENT(1402, "Vui lòng chọn tệp tài liệu để tải lên"),
+    OVER_SIZE_DOCUMENT(1403, "Tài liệu không được lớn hơn 5 MB"),
+    INVALID_EVENT_CANCEL_REASON(1404, "Lý do hủy sự kiện không được để trống và tối đa 500 ký tự"),
+    EVENT_CANNOT_CANCEL(1405, "Trạng thái sự kiện hiện tại không cho phép hủy"),
+
+    REFUND_NOT_FOUND(1500, "Không tìm thấy yêu cầu hoàn vé"),
+    REFUND_NOT_ALLOWED(1501, "Chỉ có thể yêu cầu hoàn vé cho đơn đặt vé đã xác nhận"),
+    REFUND_ALREADY_EXISTS(1502, "Đơn đặt vé này đã có yêu cầu hoàn vé đang xử lý hoặc đã hoàn tất"),
+    INVALID_REFUND_REASON(1503, "Lý do hoàn vé không được để trống và tối đa 1000 ký tự"),
+    REFUND_INVALID_STATUS(1504, "Trạng thái yêu cầu hoàn vé không hợp lệ cho thao tác này");
 
     private int code;
     private String message;

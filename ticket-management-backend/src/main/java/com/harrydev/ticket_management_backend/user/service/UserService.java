@@ -536,6 +536,23 @@ public class UserService {
     @Transactional
     public UserResponse updateUserStatus(UUID userId, UserStatus status) {
         User user = findUser(userId);
+        try {
+            List<RoleRepresentation> directRoles = getDirectRealmRoles(user);
+            if (directRoles.stream().anyMatch(role -> "ADMIN".equals(role.getName()))) {
+                throw new AppException(ErrorCode.ROLE_CHANGE_NOT_ALLOWED);
+            }
+            var userResource = keycloak.realm(realm).users().get(user.getKeycloakId());
+            UserRepresentation representation = userResource.toRepresentation();
+            representation.setEnabled(status == UserStatus.ACTIVE);
+            userResource.update(representation);
+        } catch (AppException exception) {
+            if (exception.getErrorCode() == ErrorCode.ROLE_CHANGE_NOT_ALLOWED) {
+                throw exception;
+            }
+            log.warn("Không đồng bộ được trạng thái enabled trên Keycloak cho userId={}", userId, exception);
+        } catch (RuntimeException exception) {
+            log.warn("Không đồng bộ được trạng thái enabled trên Keycloak cho userId={}", userId, exception);
+        }
         user.setStatus(status);
         return userMapper.toUserResponse(userRepository.save(user));
     }

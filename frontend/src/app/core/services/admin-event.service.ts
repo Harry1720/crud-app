@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { ApiResponse } from '../models';
 import { AdminEvent, AdminEventStatus } from '../models';
+import { environment } from '../../../environments/environment';
 
 export type { AdminEvent, AdminEventStatus } from '../models';
 interface EventDto {
@@ -12,7 +13,7 @@ interface EventDto {
 @Injectable({ providedIn: 'root' })
 export class AdminEventService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/admin/events';
+  private readonly apiUrl = `${environment.apiUrl}/admin/events`;
   readonly events = signal<AdminEvent[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -26,6 +27,18 @@ export class AdminEventService {
   }
   loadEvent(id: string) {
     return this.http.get<ApiResponse<EventDto>>(`${this.apiUrl}/${id}`);
+  }
+  cancelEvent(id: string, reason: string) {
+    return this.http.post<ApiResponse<EventDto>>(`${this.apiUrl}/${id}/cancel`, { reason });
+  }
+  getEventImages(id: string) {
+    return this.http.get<ApiResponse<{ id: number; imageUrl: string; sortOrder: number }[]>>(`${this.apiUrl}/${id}/images`);
+  }
+  getEventDocuments(id: string) {
+    return this.http.get<ApiResponse<{ id: number; docType: string; fileName: string; fileUrl: string; uploadedByName: string }[]>>(`${this.apiUrl}/${id}/documents`);
+  }
+  getApprovalLogs(id: string) {
+    return this.http.get<ApiResponse<{ id: number; action: string; actionByName: string; fromStatus: string; toStatus: string; comment: string | null; createdAt: string }[]>>(`${this.apiUrl}/${id}/approval-logs`);
   }
   mapEvent(event: EventDto): AdminEvent {
     return {

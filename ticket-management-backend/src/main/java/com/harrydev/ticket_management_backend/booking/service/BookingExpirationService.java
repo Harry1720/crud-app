@@ -4,6 +4,8 @@ import com.harrydev.ticket_management_backend.booking.entity.Booking;
 import com.harrydev.ticket_management_backend.booking.entity.BookingItem;
 import com.harrydev.ticket_management_backend.booking.entity.BookingStatus;
 import com.harrydev.ticket_management_backend.booking.repository.BookingRepository;
+import com.harrydev.ticket_management_backend.notification.entity.NotificationType;
+import com.harrydev.ticket_management_backend.notification.service.NotificationService;
 import com.harrydev.ticket_management_backend.ticket.repository.TicketRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class BookingExpirationService {
 
     BookingRepository bookingRepository;
     TicketRepository ticketRepository;
+    NotificationService notificationService;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean expireSingleBooking(UUID bookingId) {
@@ -57,6 +60,14 @@ public class BookingExpirationService {
         booking.setStatus(BookingStatus.CANCELLED);
         booking.setCancelReason(EXPIRED_CANCEL_REASON);
         bookingRepository.save(booking);
+        notificationService.notifyUser(
+                booking.getUser(),
+                NotificationType.BOOKING_EXPIRED,
+                "Đơn đặt vé đã hết hạn giữ chỗ",
+                "Đơn đặt vé " + booking.getBookingCode() + " đã quá hạn 15 phút thanh toán và tự động hủy.",
+                "BOOKING",
+                booking.getId().toString(),
+                false);
         return true;
     }
 

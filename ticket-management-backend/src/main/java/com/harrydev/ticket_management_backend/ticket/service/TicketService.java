@@ -12,6 +12,8 @@ import com.harrydev.ticket_management_backend.ticket.entity.Ticket;
 import com.harrydev.ticket_management_backend.ticket.entity.TicketStatus;
 import com.harrydev.ticket_management_backend.ticket.mapper.TicketMapper;
 import com.harrydev.ticket_management_backend.ticket.repository.TicketRepository;
+import com.harrydev.ticket_management_backend.user.entity.User;
+import com.harrydev.ticket_management_backend.user.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -31,6 +33,88 @@ public class TicketService {
    EventRepository eventRepository;
    TicketRepository ticketRepository;
    TicketMapper ticketMapper;
+   UserRepository userRepository;
+
+   @Transactional(readOnly = true)
+   public List<TicketResponseDTO> getMakerEventTickets(UUID eventId, String keycloakId) {
+      Event event = eventRepository.findById(eventId)
+            .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
+      User maker = userRepository.findByKeycloakId(keycloakId)
+            .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+      if (!event.getOrganizer().getId().equals(maker.getId())) {
+         throw new AppException(ErrorCode.EVENT_NOT_FOUND);
+      }
+      return ticketMapper.toListTicket(ticketRepository.findAllByEvent_Id(event.getId()));
+   }
+
+   @Transactional
+   public TicketResponseDTO createMakerTicket(UUID eventId, TicketRequestDTO request, String keycloakId) {
+      Event event = findEditableEventForMaker(eventId, keycloakId);
+      return createTicket(event, request);
+   }
+
+   @Transactional
+   public TicketResponseDTO updateMakerTicket(UUID eventId, UUID ticketId, TicketRequestDTO request, String keycloakId) {
+      Event event = findEditableEventForMaker(eventId, keycloakId);
+      Ticket ticket = ticketRepository.findActiveByIdForUpdate(ticketId)
+            .filter(item -> item.getEvent().getId().equals(event.getId()))
+            .orElseThrow(() -> new AppException(ErrorCode.TICKET_NOT_FOUND));
+      return updateTicket(ticket, request);
+   }
+
+   @Transactional
+   public TicketResponseDTO deleteMakerTicket(UUID eventId, UUID ticketId, String keycloakId) {
+      Event event = findEditableEventForMaker(eventId, keycloakId);
+      Ticket ticket = ticketRepository.findById(ticketId)
+            .filter(item -> item.getEvent().getId().equals(event.getId()))
+            .orElseThrow(() -> new AppException(ErrorCode.TICKET_NOT_FOUND));
+      ensureNotDeleted(ticket);
+      ticket.setDeletedAt(OffsetDateTime.now());
+      return ticketMapper.toTicket(ticketRepository.save(ticket));
+   }
+
+   private Event findEditableEventForMaker(UUID eventId, String keycloakId) {
+      Event event = eventRepository.findActiveByIdForUpdate(eventId)
+            .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
+      User maker = userRepository.findByKeycloakId(keycloakId)
+            .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+      if (!event.getOrganizer().getId().equals(maker.getId())) {
+         throw new AppException(ErrorCode.EVENT_NOT_FOUND);
+      }
+      if (event.getStatus() != EventStatus.DRAFT && event.getStatus() != EventStatus.REJECTED) {
+         throw new AppException(ErrorCode.EVENT_NOT_EDITABLE);
+      }
+      return event;
+   }
+
+   private TicketResponseDTO createTicket(Event event, TicketRequestDTO request) {
+      String ticketName = request.getTicketName().trim();
+      if (ticketRepository.existsByEvent_IdAndTicketNameIgnoreCase(event.getId(), ticketName)) {
+         throw new AppException(ErrorCode.TICKET_NAME_EXISTED);
+      }
+      ensureCapacity(event, request.getQuantityTotal());
+      Ticket ticket = new Ticket();
+      ticketMapper.applyRequestToTicket(request, ticket);
+      ticket.setEvent(event);
+      ticket.setTicketName(ticketName);
+      return ticketMapper.toTicket(ticketRepository.save(ticket));
+   }
+
+   private TicketResponseDTO updateTicket(Ticket ticket, TicketRequestDTO request) {
+      Event event = eventRepository.findActiveByIdForUpdate(ticket.getEvent().getId())
+            .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
+      String ticketName = request.getTicketName().trim();
+      if (ticketRepository.existsByEvent_IdAndTicketNameIgnoreCaseAndIdNot(event.getId(), ticketName, ticket.getId())) {
+         throw new AppException(ErrorCode.TICKET_NAME_EXISTED);
+      }
+      if (request.getQuantityTotal() < (long) ticket.getQuantitySold() + ticket.getQuantityHeld()) {
+         throw new AppException(ErrorCode.INVALID_TICKET_INVENTORY);
+      }
+      ensureCapacity(event, (long) request.getQuantityTotal() - ticket.getQuantityTotal());
+      ticketMapper.applyRequestToTicket(request, ticket);
+      ticket.setTicketName(ticketName);
+      return ticketMapper.toTicket(ticketRepository.save(ticket));
+   }
 
    @Transactional(readOnly = true)
    public List<TicketResponseDTO> getCustomerEventTickets(UUID eventId) {
@@ -67,46 +151,14 @@ public class TicketService {
    public TicketResponseDTO createTicket(UUID eventId, TicketRequestDTO request) {
       Event event = eventRepository.findActiveByIdForUpdate(eventId)
             .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
-      String ticketName = request.getTicketName().trim();
-      if (ticketRepository.existsByEvent_IdAndTicketNameIgnoreCase(eventId, ticketName)) {
-         throw new AppException(ErrorCode.TICKET_NAME_EXISTED);
-      }
-      ensureCapacity(event, request.getQuantityTotal());
-
-      Ticket ticket = new Ticket();
-      ticketMapper.applyRequestToTicket(request, ticket);
-      ticket.setEvent(event); //Phải lưu cả object event vào ticket để lưu khóa ngoại
-      ticket.setTicketName(ticketName);
-
-      return ticketMapper.toTicket(ticketRepository.save(ticket));
+      return createTicket(event, request);
    }
 
    @Transactional
    public TicketResponseDTO updateTicket(UUID ticketId, TicketRequestDTO request) {
       Ticket ticket = ticketRepository.findActiveByIdForUpdate(ticketId)
             .orElseThrow(() -> new AppException(ErrorCode.TICKET_NOT_FOUND));
-      Event event = eventRepository.findActiveByIdForUpdate(ticket.getEvent().getId())
-            .orElseThrow(() -> new AppException(ErrorCode.EVENT_NOT_FOUND));
-
-      String ticketName = request.getTicketName().trim();
-
-      if (ticketRepository.existsByEvent_IdAndTicketNameIgnoreCaseAndIdNot(
-            ticket.getEvent().getId(), ticketName, ticketId)) {
-         throw new AppException(ErrorCode.TICKET_NAME_EXISTED);
-      }
-      if (request.getQuantityTotal() < (long) ticket.getQuantitySold() + ticket.getQuantityHeld()) {
-         throw new AppException(ErrorCode.INVALID_TICKET_INVENTORY);
-      }
-      ensureCapacity(event, (long) request.getQuantityTotal() - ticket.getQuantityTotal());
-      // existsByNameIgnoreCaseAndIdNot kiểm tra xem có bản ghi nào có cùng tên (không
-      // phân biệt chữ hoa/chữ thường) nhưng có ID khác với ID được truyền vào hay
-      // không.
-
-      ticketMapper.applyRequestToTicket(request, ticket);
-      ticket.setTicketName(ticketName);
-      // setName(name) gán tên đã được trim(). Mapper có thể đã chép tên từ request,
-      // nhưng tên đó chưa chắc đã được loại bỏ khoảng trắng đầu/cuối.
-      return ticketMapper.toTicket(ticketRepository.save(ticket));
+      return updateTicket(ticket, request);
    }
 
    @Transactional

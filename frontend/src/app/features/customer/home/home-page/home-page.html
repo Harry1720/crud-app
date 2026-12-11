@@ -61,7 +61,7 @@
     </div>
 
     <div class="category-grid">
-      @for (category of categories; track category.name) {
+      @for (category of categories(); track category.id) {
         <button [class]="'category-tile ' + category.tone" type="button" (click)="selectCategory(category.name)">
           <span class="category-icon" aria-hidden="true">{{ category.icon }}</span>
           <span class="category-name">{{ category.name }}</span>
@@ -79,9 +79,9 @@
       </div>
       <div class="event-filters" aria-label="Lọc theo danh mục">
         <button type="button" [class.active]="selectedCategory() === 'Tất cả'" (click)="selectCategory('Tất cả')">Tất cả</button>
-        <button type="button" [class.active]="selectedCategory() === 'Âm nhạc'" (click)="selectCategory('Âm nhạc')">Âm nhạc</button>
-        <button type="button" [class.active]="selectedCategory() === 'Nghệ thuật'" (click)="selectCategory('Nghệ thuật')">Nghệ thuật</button>
-        <button type="button" [class.active]="selectedCategory() === 'Ẩm thực'" (click)="selectCategory('Ẩm thực')">Ẩm thực</button>
+        @for (category of categories().slice(0, 4); track category.id) {
+          <button type="button" [class.active]="selectedCategory() === category.name" (click)="selectCategory(category.name)">{{ category.name }}</button>
+        }
       </div>
     </div>
 
@@ -119,7 +119,7 @@
       </div>
     }
 
-    <div class="events-bottom"><span>ĐANG HIỂN THỊ {{ filteredEvents().length }} TRẢI NGHIỆM</span><a routerLink="/signup">Khám phá thêm <span aria-hidden="true">↗</span></a></div>
+    <div class="events-bottom"><span>ĐANG HIỂN THỊ {{ filteredEvents().length }} TRẢI NGHIỆM</span><a routerLink="/explore">Khám phá thêm <span aria-hidden="true">↗</span></a></div>
   </section>
 
   <section class="organizer-banner section-wrap">

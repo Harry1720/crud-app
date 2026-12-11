@@ -20,6 +20,8 @@ import com.harrydev.ticket_management_backend.common.exception.ErrorCode;
 import com.harrydev.ticket_management_backend.event.entity.Event;
 import com.harrydev.ticket_management_backend.event.entity.EventStatus;
 import com.harrydev.ticket_management_backend.event.repository.EventRepository;
+import com.harrydev.ticket_management_backend.notification.entity.NotificationType;
+import com.harrydev.ticket_management_backend.notification.service.NotificationService;
 import com.harrydev.ticket_management_backend.ticket.entity.Ticket;
 import com.harrydev.ticket_management_backend.ticket.entity.TicketStatus;
 import com.harrydev.ticket_management_backend.ticket.repository.TicketRepository;
@@ -63,6 +65,7 @@ public class BookingService {
     UserService userService;
     BookingMapper bookingMapper;
     BookingExpirationService bookingExpirationService;
+    NotificationService notificationService;
 
     @Transactional
     public BookingResponseDTO createBooking(CreateBookingRequestDTO request, Jwt jwt) {
@@ -104,6 +107,15 @@ public class BookingService {
 
         booking.setTotalAmount(totalAmount);
         Booking savedBooking = bookingRepository.save(booking);
+        notificationService.notifyUser(
+                customer,
+                NotificationType.BOOKING_CREATED,
+                "Giữ chỗ đặt vé thành công",
+                "Đơn đặt vé " + savedBooking.getBookingCode() + " cho sự kiện \"" + event.getTitle()
+                        + "\" đang chờ thanh toán trong 15 phút.",
+                "BOOKING",
+                savedBooking.getId().toString(),
+                false);
         return bookingMapper.toBookingResponse(savedBooking);
     }
 
@@ -166,6 +178,15 @@ public class BookingService {
         booking.setPaidAt(now);
 
         Booking savedBooking = bookingRepository.save(booking);
+        notificationService.notifyUser(
+                customer,
+                NotificationType.BOOKING_CONFIRMED,
+                "Thanh toán & phát hành vé thành công",
+                "Đơn đặt vé " + savedBooking.getBookingCode() + " cho sự kiện \"" + event.getTitle()
+                        + "\" đã được xác nhận. Vé điện tử của bạn đã sẵn sàng.",
+                "BOOKING",
+                savedBooking.getId().toString(),
+                true);
         return bookingMapper.toBookingResponse(savedBooking);
     }
 
@@ -196,6 +217,14 @@ public class BookingService {
         booking.setCancelReason(cancelReason);
 
         Booking savedBooking = bookingRepository.save(booking);
+        notificationService.notifyUser(
+                customer,
+                NotificationType.BOOKING_CANCELLED,
+                "Đã hủy đơn đặt vé",
+                "Đơn đặt vé " + savedBooking.getBookingCode() + " đã được hủy.",
+                "BOOKING",
+                savedBooking.getId().toString(),
+                false);
         return bookingMapper.toBookingResponse(savedBooking);
     }
 

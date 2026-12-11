@@ -267,13 +267,22 @@ export class UserList {
   }
 
   toggleStatus(user: User): void {
+    if (!user.id) return;
     const nextStatus = (user.status ?? '').toUpperCase() === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    this.users.update((users) =>
-      users.map((item) => (item.id === user.id ? { ...item, status: nextStatus } : item)),
-    );
-    this.showToast(
-      `Tài khoản đã chuyển sang ${nextStatus === 'ACTIVE' ? 'đang hoạt động' : 'bị khóa'} trên giao diện demo.`,
-    );
+    this.userService.updateUserStatus(user.id, nextStatus).subscribe({
+      next: (response) => {
+        const updatedStatus = response.result?.status ?? nextStatus;
+        this.users.update((users) =>
+          users.map((item) => (item.id === user.id ? { ...item, status: updatedStatus } : item)),
+        );
+        this.showToast(
+          `Tài khoản đã chuyển sang ${updatedStatus === 'ACTIVE' ? 'đang hoạt động' : 'bị khóa'}.`,
+        );
+      },
+      error: (err) => {
+        this.showToast(err.error?.message || `Không thể cập nhật trạng thái (HTTP ${err.status}).`);
+      },
+    });
   }
 
   openStaffModal(): void {

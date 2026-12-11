@@ -1,16 +1,100 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { ApiResponse } from '../../../core/models';
 import { CustomerNotification } from '../models/customer.models';
+import { environment } from '../../../../environments/environment';
+
+interface NotificationDto {
+  id: string;
+  type: string;
+  title: string;
+  content: string;
+  refType: string | null;
+  refId: string | null;
+  read: boolean;
+  createdAt: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CustomerNotificationService {
-  readonly notifications = signal<CustomerNotification[]>([{ id: 1, type: 'success', icon: '✓', title: 'Đặt vé thành công', text: 'Bạn đã đặt 2 vé ưu tiên cho Saigon Rooftop Sessions.', time: '5 phút trước', date: 'Hôm nay · 14:32', unread: true, link: '/bookings/EV-2026-10482' },
-    { id: 2, type: 'refund', icon: '↻', title: 'Hoàn vé đang được xử lý', text: 'Yêu cầu hoàn vé của bạn đã được tiếp nhận. Chúng tôi sẽ cập nhật khi hoàn tất.', time: 'Hôm qua', date: 'Hôm qua · 09:10', unread: true, link: '/bookings/EV-2026-08726' },
-    { id: 3, type: 'cancelled', icon: '!', title: 'Sự kiện đã bị hủy', text: 'Design Futures Vietnam đã thông báo hủy. Bạn có thể theo dõi trạng thái hoàn tiền tại đây.', time: '2 ngày trước', date: '21 tháng 10 · 16:45', unread: false, link: '/bookings/EV-2026-08726' },
-    { id: 4, type: 'failed', icon: '×', title: 'Thanh toán chưa thành công', text: 'Giao dịch đặt vé Taste of Saigon chưa hoàn tất. Vui lòng thử lại nếu bạn vẫn muốn tham dự.', time: '4 ngày trước', date: '19 tháng 10 · 11:06', unread: false, link: '/events/3' },
-    { id: 5, type: 'refund-done', icon: '✓', title: 'Đã hoàn tiền thành công', text: 'Khoản hoàn 490.000đ đã được chuyển về phương thức thanh toán ban đầu.', time: '1 tuần trước', date: '16 tháng 10 · 15:20', unread: false, link: '/bookings/EV-2026-08726' },]);
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/notifications`;
+  readonly notifications = signal<CustomerNotification[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal('');
   readonly unreadCount = computed(() => this.notifications().filter(item => item.unread).length);
 
+  loadNotifications(): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.http.get<ApiResponse<NotificationDto[]>>(this.apiUrl).subscribe({
+      next: response => {
+        this.notifications.set((response.result ?? []).map(item => this.mapDto(item)));
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Không tải được danh sách thông báo.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  markRead(id: string): void {
+    const target = this.notifications().find(item => item.id === id);
+    if (!target || !target.unread) return;
+    this.http.patch<ApiResponse<NotificationDto>>(`${this.apiUrl}/${id}/read`, {}).subscribe({
+      next: () => {
+        this.notifications.update(items => items.map(item => (item.id === id ? { ...item, unread: false } : item)));
+      },
+    });
+  }
+
   markAllRead(): void {
-    this.notifications.update(items => items.map(item => ({ ...item, unread: false })));
+    this.http.patch<ApiResponse<number>>(`${this.apiUrl}/read-all`, {}).subscribe({
+      next: () => {
+        this.notifications.update(items => items.map(item => ({ ...item, unread: false })));
+      },
+    });
+  }
+
+  private mapDto(item: NotificationDto): CustomerNotification {
+    const created = new Date(item.createdAt);
+    const visual = this.visualForType(item.type);
+    return {
+      id: item.id,
+      type: visual.type,
+      icon: visual.icon,
+      title: item.title,
+      text: item.content,
+      time: this.relativeTime(created),
+      date: new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(created),
+      unread: !item.read,
+      link: this.linkForRef(item.refType, item.refId),
+    };
+  }
+
+  private visualForType(type: string): { type: string; icon: string } {
+    if (type.includes('REJECT') || type.includes('EXPIRED')) return { type: 'failed', icon: '×' };
+    if (type.includes('CANCEL')) return { type: 'cancelled', icon: '!' };
+    if (type === 'REFUND_COMPLETED') return { type: 'refund-done', icon: '✓' };
+    if (type.includes('REFUND')) return { type: 'refund', icon: '↻' };
+    return { type: 'success', icon: '✓' };
+  }
+
+  private linkForRef(refType: string | null, refId: string | null): string {
+    if (!refId) return '/notifications';
+    if (refType === 'BOOKING') return `/bookings/${refId}`;
+    if (refType === 'EVENT') return `/events/${refId}`;
+    return '/notifications';
+  }
+
+  private relativeTime(date: Date): string {
+    const diffMinutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+    if (diffMinutes < 1) return 'Vừa xong';
+    if (diffMinutes < 60) return `${diffMinutes} phút trước`;
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours} giờ trước`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays} ngày trước`;
   }
 }

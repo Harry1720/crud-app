@@ -132,6 +132,18 @@
   text-decoration: none;
 }
 
+.account-dropdown .unread-badge {
+  display: inline-grid;
+  min-width: 17px;
+  height: 17px;
+  margin-left: 6px;
+  place-items: center;
+  border-radius: 999px;
+  background: #e24d57;
+  color: #fff;
+  font-size: 10px;
+}
+
 .account-dropdown a:hover,
 .account-dropdown button:hover {
   background: #f4f1ff;

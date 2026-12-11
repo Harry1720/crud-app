@@ -1,13 +1,21 @@
 package com.harrydev.ticket_management_backend.event.controller;
 
 import com.harrydev.ticket_management_backend.common.dto.ApiResponse;
+import com.harrydev.ticket_management_backend.event.dto.request.CancelEventRequestDTO;
 import com.harrydev.ticket_management_backend.event.dto.request.EventRequestDTO;
+import com.harrydev.ticket_management_backend.event.dto.response.EventApprovalLogResponseDTO;
+import com.harrydev.ticket_management_backend.event.dto.response.EventDocumentResponseDTO;
+import com.harrydev.ticket_management_backend.event.dto.response.EventImageResponseDTO;
 import com.harrydev.ticket_management_backend.event.dto.response.EventResponseDTO;
+import com.harrydev.ticket_management_backend.event.entity.EventDocumentType;
+import com.harrydev.ticket_management_backend.event.service.EventLifecycleService;
+import com.harrydev.ticket_management_backend.event.service.EventMediaService;
 import com.harrydev.ticket_management_backend.event.service.MakerEventService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,7 +26,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,6 +41,8 @@ import java.util.UUID;
 public class MakerEventController {
 
         MakerEventService makerEventService;
+        EventMediaService eventMediaService;
+        EventLifecycleService eventLifecycleService;
 
         // Maker tạo event mới ở trạng thái DRAFT.
         @PostMapping
@@ -112,6 +125,118 @@ public class MakerEventController {
                                 .code(2003)
                                 .message("Đã khôi phục event")
                                 .result(makerEventService.restoreEvent(eventId, jwt.getSubject()))
+                                .build();
+        }
+
+        // Maker hủy event đã xuất bản của mình.
+        @PostMapping("/{eventId}/cancel")
+        public ApiResponse<EventResponseDTO> cancelEvent(
+                        @PathVariable UUID eventId,
+                        @RequestBody @Valid CancelEventRequestDTO request,
+                        @AuthenticationPrincipal Jwt jwt) {
+                return ApiResponse.<EventResponseDTO>builder()
+                                .code(2014)
+                                .message("Đã hủy sự kiện")
+                                .result(eventLifecycleService.cancelByMaker(eventId, request.getReason(), jwt.getSubject()))
+                                .build();
+        }
+
+        // Upload ảnh banner cho event (Cloudinary).
+        @PostMapping(value = "/{eventId}/banner", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        public ApiResponse<EventResponseDTO> uploadBanner(
+                        @PathVariable UUID eventId,
+                        @RequestPart("file") MultipartFile file,
+                        @AuthenticationPrincipal Jwt jwt) {
+                return ApiResponse.<EventResponseDTO>builder()
+                                .code(2003)
+                                .message("Đã tải lên ảnh banner sự kiện")
+                                .result(eventMediaService.uploadBanner(eventId, file, jwt.getSubject()))
+                                .build();
+        }
+
+        @GetMapping("/{eventId}/images")
+        public ApiResponse<List<EventImageResponseDTO>> getEventImages(
+                        @PathVariable UUID eventId,
+                        @AuthenticationPrincipal Jwt jwt) {
+                makerEventService.getMyEvent(eventId, jwt.getSubject());
+                return ApiResponse.<List<EventImageResponseDTO>>builder()
+                                .code(2000)
+                                .message("Lấy danh sách ảnh sự kiện thành công")
+                                .result(eventMediaService.getEventImages(eventId))
+                                .build();
+        }
+
+        @PostMapping(value = "/{eventId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        public ApiResponse<EventImageResponseDTO> addEventImage(
+                        @PathVariable UUID eventId,
+                        @RequestPart("file") MultipartFile file,
+                        @RequestParam(value = "sortOrder", required = false) Integer sortOrder,
+                        @AuthenticationPrincipal Jwt jwt) {
+                return ApiResponse.<EventImageResponseDTO>builder()
+                                .code(2000)
+                                .message("Đã tải lên ảnh sự kiện")
+                                .result(eventMediaService.addEventImage(eventId, file, sortOrder, jwt.getSubject()))
+                                .build();
+        }
+
+        @DeleteMapping("/{eventId}/images/{imageId}")
+        public ApiResponse<Void> deleteEventImage(
+                        @PathVariable UUID eventId,
+                        @PathVariable Long imageId,
+                        @AuthenticationPrincipal Jwt jwt) {
+                eventMediaService.deleteEventImage(eventId, imageId, jwt.getSubject());
+                return ApiResponse.<Void>builder()
+                                .code(2002)
+                                .message("Đã xóa ảnh sự kiện")
+                                .build();
+        }
+
+        @GetMapping("/{eventId}/documents")
+        public ApiResponse<List<EventDocumentResponseDTO>> getEventDocuments(
+                        @PathVariable UUID eventId,
+                        @AuthenticationPrincipal Jwt jwt) {
+                makerEventService.getMyEvent(eventId, jwt.getSubject());
+                return ApiResponse.<List<EventDocumentResponseDTO>>builder()
+                                .code(2000)
+                                .message("Lấy danh sách tài liệu sự kiện thành công")
+                                .result(eventMediaService.getEventDocuments(eventId))
+                                .build();
+        }
+
+        @PostMapping(value = "/{eventId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        public ApiResponse<EventDocumentResponseDTO> addEventDocument(
+                        @PathVariable UUID eventId,
+                        @RequestPart("file") MultipartFile file,
+                        @RequestParam(value = "docType", defaultValue = "PERMIT") EventDocumentType docType,
+                        @AuthenticationPrincipal Jwt jwt) {
+                return ApiResponse.<EventDocumentResponseDTO>builder()
+                                .code(2000)
+                                .message("Đã tải lên tài liệu sự kiện")
+                                .result(eventMediaService.addEventDocument(eventId, file, docType, jwt.getSubject()))
+                                .build();
+        }
+
+        @DeleteMapping("/{eventId}/documents/{docId}")
+        public ApiResponse<Void> deleteEventDocument(
+                        @PathVariable UUID eventId,
+                        @PathVariable Long docId,
+                        @AuthenticationPrincipal Jwt jwt) {
+                eventMediaService.deleteEventDocument(eventId, docId, jwt.getSubject());
+                return ApiResponse.<Void>builder()
+                                .code(2002)
+                                .message("Đã xóa tài liệu sự kiện")
+                                .build();
+        }
+
+        @GetMapping("/{eventId}/approval-logs")
+        public ApiResponse<List<EventApprovalLogResponseDTO>> getApprovalLogs(
+                        @PathVariable UUID eventId,
+                        @AuthenticationPrincipal Jwt jwt) {
+                makerEventService.getMyEvent(eventId, jwt.getSubject());
+                return ApiResponse.<List<EventApprovalLogResponseDTO>>builder()
+                                .code(2000)
+                                .message("Lấy lịch sử duyệt sự kiện thành công")
+                                .result(eventMediaService.getApprovalLogs(eventId))
                                 .build();
         }
 }

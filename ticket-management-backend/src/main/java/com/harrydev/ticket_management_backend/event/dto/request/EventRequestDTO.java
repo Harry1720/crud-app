@@ -33,7 +33,6 @@ public class EventRequestDTO {
     @Positive(message = "INVALID_EVENT_CAPACITY")
     private Integer capacity;
 
-    @NotNull
     @Size(max = 500)
     private String bannerImageUrl;
 

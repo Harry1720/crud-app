@@ -75,4 +75,14 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     int releaseHeldTickets(@Param("ticketId") UUID ticketId,
                            @Param("quantity") int quantity);
 
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE Ticket t
+            SET t.quantitySold = t.quantitySold - :quantity
+            WHERE t.id = :ticketId
+              AND t.quantitySold >= :quantity
+            """)
+    int releaseSoldTickets(@Param("ticketId") UUID ticketId,
+                           @Param("quantity") int quantity);
+
 }

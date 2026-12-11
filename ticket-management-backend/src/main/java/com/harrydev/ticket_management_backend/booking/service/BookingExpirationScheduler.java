@@ -2,6 +2,7 @@ package com.harrydev.ticket_management_backend.booking.service;
 
 import com.harrydev.ticket_management_backend.booking.entity.BookingStatus;
 import com.harrydev.ticket_management_backend.booking.repository.BookingRepository;
+import com.harrydev.ticket_management_backend.event.service.EventLifecycleService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,6 +23,7 @@ public class BookingExpirationScheduler {
 
     BookingRepository bookingRepository;
     BookingExpirationService bookingExpirationService;
+    EventLifecycleService eventLifecycleService;
 
     @Scheduled(fixedDelay = 60000)
     public void processBookingLifecycle() {
@@ -50,6 +52,15 @@ public class BookingExpirationScheduler {
             }
         } catch (Exception ex) {
             log.error("Lỗi khi cập nhật trạng thái COMPLETED cho booking", ex);
+        }
+
+        try {
+            int completedEvents = eventLifecycleService.completeFinishedEvents();
+            if (completedEvents > 0) {
+                log.info("Đã chuyển {} event PUBLISHED sang COMPLETED sau khi kết thúc", completedEvents);
+            }
+        } catch (Exception ex) {
+            log.error("Lỗi khi cập nhật trạng thái COMPLETED cho event", ex);
         }
     }
 }

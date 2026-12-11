@@ -7,23 +7,25 @@
               <div>
                 <span class="eyebrow">NHỮNG CUỘC HẸN CỦA BẠN</span>
                 <h1>Vé của <em>tôi</em></h1>
-                <p>Lưu giữ và quản lý các sự kiện bạn đã đặt.</p>
+                <p>Lưu giữ, thanh toán, hủy hoặc yêu cầu hoàn vé cho các sự kiện bạn đã đặt.</p>
               </div>
             </div>
             <div class="booking-tabs">
-              <button class="active" type="button">Tất cả <span>{{ bookings().length }}</span></button
-              ><button type="button">Sắp diễn ra <span>{{ upcomingCount() }}</span></button
-              ><button type="button">Đã hoàn thành <span>{{ completedCount() }}</span></button>
+              <button [class.active]="activeTab() === 'ALL'" type="button" (click)="activeTab.set('ALL')">Tất cả <span>{{ bookings().length }}</span></button>
+              <button [class.active]="activeTab() === 'PENDING'" type="button" (click)="activeTab.set('PENDING')">Chờ thanh toán <span>{{ pendingCount() }}</span></button>
+              <button [class.active]="activeTab() === 'UPCOMING'" type="button" (click)="activeTab.set('UPCOMING')">Đã xác nhận <span>{{ upcomingCount() }}</span></button>
+              <button [class.active]="activeTab() === 'REFUND'" type="button" (click)="activeTab.set('REFUND')">Hoàn vé <span>{{ refundCount() }}</span></button>
+              <button [class.active]="activeTab() === 'COMPLETED'" type="button" (click)="activeTab.set('COMPLETED')">Hoàn thành / Hủy <span>{{ completedCount() }}</span></button>
             </div>
             @if (loading()) { <p role="status">Đang tải vé…</p> }
             @else if (error()) { <p role="alert">{{ error() }}</p> }
             <div class="booking-list">
-              @for (booking of bookings(); track booking.id) {
+              @for (booking of filteredBookings(); track booking.id) {
                 <article class="booking-card">
                   <img [src]="booking.event.image" [alt]="booking.event.title" />
                   <div class="booking-card-info">
                     <span class="booking-category"
-                      >{{ booking.event.category }} <i>·</i>
+                      >{{ booking.bookingCode || booking.event.category }} <i>·</i>
                       {{ booking.event.dateValue | date: 'dd.MM.yyyy' }}</span
                     >
                     <h2>{{ booking.event.title }}</h2>
@@ -42,6 +44,8 @@
                     >↗</a
                   >
                 </article>
+              } @empty {
+                <p>Không có đơn đặt vé nào trong mục này.</p>
               }
             </div>
           </div>

@@ -51,6 +51,9 @@ public class EventDocument {
     @Column(nullable = false, length = 500)
     private String fileUrl;
 
+    @Column(length = 500)
+    private String filePublicId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "uploaded_by", nullable = false)
     private User uploadedBy;

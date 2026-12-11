@@ -52,6 +52,8 @@ export class CategoryManagement implements OnInit {
   readonly categoriesLoadError = signal('');
   
   readonly toast = signal('');
+  readonly importing = signal(false);
+  readonly importErrors = signal<string[]>([]);
 
   //1. Tính số lượng Category còn hoạt động
   //Khi categories thay đổi, Angular tự tính lại activeCategories
@@ -71,6 +73,36 @@ export class CategoryManagement implements OnInit {
   // Gọi sau khi Angular khởi tạo component.
   ngOnInit(): void {
     this.loadCategories();
+  }
+
+  importCategories(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.xlsx') || file.size > 5 * 1024 * 1024) {
+      this.importErrors.set(['Chọn file .xlsx có kích thước tối đa 5 MB.']);
+      return;
+    }
+    this.importErrors.set([]);
+    this.importing.set(true);
+    this.categoryApiService.importCategories(file).subscribe({
+      next: response => {
+        const result = response.result;
+        if (result?.errors?.length) {
+          this.importErrors.set(result.errors);
+        } else {
+          this.toast.set(`Đã nhập ${result?.importedCount ?? 0} danh mục.`);
+          this.loadCategories();
+        }
+        this.importing.set(false);
+      },
+      error: error => {
+        const errors = error.error?.result?.errors as string[] | undefined;
+        this.importErrors.set(errors?.length ? errors : [error.error?.message || 'Không nhập được file Excel.']);
+        this.importing.set(false);
+      },
+    });
   }
   
   //====================================================

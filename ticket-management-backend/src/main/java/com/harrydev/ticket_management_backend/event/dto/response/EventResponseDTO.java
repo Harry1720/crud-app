@@ -2,13 +2,19 @@ package com.harrydev.ticket_management_backend.event.dto.response;
 
 import com.harrydev.ticket_management_backend.category.entity.CategoryStatus;
 import com.harrydev.ticket_management_backend.event.entity.EventStatus;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @Builder
 public class EventResponseDTO {
     private UUID id;

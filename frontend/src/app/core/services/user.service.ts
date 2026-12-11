@@ -3,6 +3,7 @@ import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
 import { ApiResponse } from "../models";
 import { CreateStaffUserRequest, CreateUserRequest, UpdateCurrentUserProfileRequest, UpdateUserRequest, User, UserResponse, UserRole } from "../models";
+import { environment } from '../../../environments/environment';
 
 @Injectable({
     providedIn: 'root'
@@ -10,7 +11,7 @@ import { CreateStaffUserRequest, CreateUserRequest, UpdateCurrentUserProfileRequ
 
 export class UserApiService {
     private http = inject(HttpClient);
-    private apiUrl = 'http://localhost:8080/api/users';
+    private apiUrl = `${environment.apiUrl}/users`;
 
     // GET all users
     getUsers(): Observable<User[]>{
@@ -42,12 +43,12 @@ export class UserApiService {
     }
 
     createStaffUser(user: CreateStaffUserRequest): Observable<ApiResponse<User>> {
-        return this.http.post<ApiResponse<User>>('http://localhost:8080/api/admin/users', user);
+        return this.http.post<ApiResponse<User>>(`${environment.apiUrl}/admin/users`, user);
     }
 
     updateUserRole(id: string, role: UserRole): Observable<ApiResponse<UserRole>> {
         return this.http.patch<ApiResponse<UserRole>>(
-            `http://localhost:8080/api/admin/users/${id}/role`,
+            `${environment.apiUrl}/admin/users/${id}/role`,
             { role },
         );
     }
@@ -60,6 +61,10 @@ export class UserApiService {
     //DELETE user
     deleteUser(id: string): Observable<ApiResponse<void>>{
         return this.http.delete<ApiResponse<void>>(`${this.apiUrl}/${id}`);
+    }
+
+    updateUserStatus(id: string, status: 'ACTIVE' | 'INACTIVE'): Observable<ApiResponse<User>> {
+        return this.http.patch<ApiResponse<User>>(`${this.apiUrl}/${id}/status`, { status });
     }
 }
 

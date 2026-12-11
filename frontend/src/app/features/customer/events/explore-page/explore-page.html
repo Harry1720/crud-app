@@ -11,16 +11,16 @@
                 type="search"
                 placeholder="Tìm sự kiện, địa điểm..."
                 [value]="query()"
-                (input)="updateQuery($any($event.target).value)"
+                (input)="updateFilter('query', $any($event.target).value)"
                 aria-label="Tìm kiếm sự kiện"
               />
               <button type="button" (click)="scrollToEvents()">Tìm kiếm <span>↗</span></button>
             </div>
             <div class="popular-searches">
               <span>Đang được tìm:</span
-              ><button type="button" (click)="updateQuery('âm nhạc')">Âm nhạc</button
-              ><button type="button" (click)="updateQuery('Sài Gòn')">Sài Gòn</button
-              ><button type="button" (click)="updateQuery('workshop')">Workshop</button>
+              ><button type="button" (click)="updateFilter('query', 'âm nhạc')">Âm nhạc</button
+              ><button type="button" (click)="updateFilter('query', 'Sài Gòn')">Sài Gòn</button
+              ><button type="button" (click)="updateFilter('query', 'workshop')">Workshop</button>
             </div>
           </div>
           <div class="hero-side">
@@ -86,7 +86,7 @@
           <div>
             <span class="eyebrow">CHỌN RIÊNG CHO BẠN</span>
             <h2>Sự kiện <em>sắp tới</em></h2>
-            <p class="section-subtitle">{{ filteredEvents().length }} trải nghiệm đang mở bán</p>
+            <p class="section-subtitle">{{ totalElements() }} trải nghiệm đang mở bán</p>
           </div>
         </div>
         <div class="filter-bar">
@@ -96,13 +96,13 @@
               type="search"
               placeholder="Tên sự kiện hoặc địa điểm"
               [value]="query()"
-              (input)="updateQuery($any($event.target).value)"
+                (input)="updateFilter('query', $any($event.target).value)"
           /></label>
           <label class="filter-select"
             ><span>Danh mục</span
             ><select
               [value]="categoryFilter()"
-              (change)="categoryFilter.set($any($event.target).value)"
+              (change)="updateFilter('category', $any($event.target).value)"
             >
               <option>Tất cả</option>
               @for (category of categoryFilterOptions().slice(1); track category) {
@@ -115,7 +115,7 @@
             ><input
               type="date"
               [value]="dateFilter()"
-              (change)="dateFilter.set($any($event.target).value)"
+              (change)="updateFilter('date', $any($event.target).value)"
           /></label>
           <label class="filter-select sort-filter"
             ><span>Sắp xếp</span
@@ -127,12 +127,16 @@
           <button
             class="clear-filter"
             type="button"
-            (click)="query.set(''); categoryFilter.set('Tất cả'); dateFilter.set('')"
+            (click)="clearFilters()"
           >
             Xóa lọc
           </button>
         </div>
-        @if (filteredEvents().length) {
+        @if (eventsLoading()) {
+          <div class="empty-state" role="status"><p>Đang tìm sự kiện…</p></div>
+        } @else if (eventsError()) {
+          <div class="empty-state" role="alert"><p>{{ eventsError() }}</p><button type="button" (click)="loadEvents()">Thử lại</button></div>
+        } @else if (filteredEvents().length) {
           <div class="event-grid">
             @for (event of filteredEvents(); track event.id) {
               <article class="event-card">
@@ -160,6 +164,13 @@
               </article>
             }
           </div>
+          @if (totalPages() > 1) {
+            <nav class="event-pagination" aria-label="Phân trang sự kiện">
+              <button type="button" [disabled]="page() === 0" (click)="goToPage(page() - 1)">Trang trước</button>
+              <span>Trang {{ page() + 1 }} / {{ totalPages() }}</span>
+              <button type="button" [disabled]="page() + 1 >= totalPages()" (click)="goToPage(page() + 1)">Trang sau</button>
+            </nav>
+          }
         } @else {
           <div class="empty-state">
             <span>⌕</span>
@@ -167,7 +178,7 @@
             <p>Thử đổi từ khóa hoặc điều chỉnh bộ lọc nhé.</p>
             <button
               type="button"
-              (click)="query.set(''); categoryFilter.set('Tất cả'); dateFilter.set('')"
+              (click)="clearFilters()"
             >
               Xem tất cả sự kiện
             </button>
